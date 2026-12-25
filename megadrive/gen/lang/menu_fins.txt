@@ -1,0 +1,167 @@
+1|Après ça...|Después de eso...|Depois disso...
+2|C'était plutôt facile !|¡Ha sido bastante fácil!|Foi bem fácil!
+3|C'est normal qu'une prêtresse soit douée pour exterminer les esprits maléfiques ! C'est normal, mais...|¡Es natural que una sacerdotisa sepa exterminar espíritus malignos! Es natural, pero...|É natural que uma sacerdotisa seja boa em exterminar espíritos malignos! É natural, mas...
+4|C'est mon travail, d'accord, mais ne rien y gagner du tout, c'est un peu...|Es mi trabajo, sí, pero no sacar nada de esto es un poco...|É o meu trabalho, mas não ganhar nada com isso é meio...
+5|Hmm.|Hum.|Hum.
+6|Les dieux du ciel ne trouvent peut-être pas ça utile ? Je fais pourtant le bien...|¿Quizá los dioses del cielo no lo ven oportuno? Y eso que hago el bien...|Será que os deuses do céu não acham necessário? E olha que eu faço o bem...
+7|Ah, c'est Marisa. Hé !|Ah, es Marisa. ¡Eh!|Ah, é a Marisa. Ei!
+8|Marisa: Salut ! Je viens traîner un peu.|Marisa: ¡Hola! Vengo a pasar el rato.|Marisa: Oi! Vim passar o tempo.
+9|Reimu: Tu tombes bien !|Reimu: ¡Justo a tiempo!|Reimu: Chegou na hora certa!
+11|Reimu: Marisa, donne-moi quelque chose.②|Reimu: Marisa, dame algo.②|Reimu: Marisa, me dá alguma coisa.②
+12|Marisa: Hein ?|Marisa: ¿Eh?|Marisa: Hein?
+13|Marisa: Qu'est-ce que ça veut dire ?⑧|Marisa: ¿Y eso qué significa?⑧|Marisa: O que quer dizer com isso?⑧
+14|Reimu: Je plaisaaante.②|Reimu: Es brooooma.②|Reimu: Brincadeiriiinha.②
+15|Marisa: ...Bon, si tu le dis.|Marisa: ...Bueno, si tú lo dices.|Marisa: ...Bom, se você diz.
+16|Marisa: Au fait, pourquoi ces types sont venus dans le monde des humains ?|Marisa: Por cierto, ¿a qué vinieron esos al mundo humano?|Marisa: Aliás, por que aqueles caras vieram ao mundo humano?
+17|Reimu: Les esprits maléfiques sont comme ça, c'est tout.|Reimu: Los espíritus malignos son así, y ya está.|Reimu: Espíritos malignos são assim mesmo.
+18|Marisa: Euh, bon, d'accord...⑧|Marisa: Eh, bueno, vale...⑧|Marisa: É, tudo bem então...⑧
+19|Marisa: N'empêche, c'est pas drôle que le sanctuaire soit intact. Tu veux que je le casse un peu ?|Marisa: Aun así, qué aburrido que el santuario siga entero. ¿Quieres que lo rompa un poco?|Marisa: Mas que chato o santuário não ter sido destruído. Quer que eu quebre um pouco?
+20|Reimu: Qu'est-ce que ça veut dire ?④|Reimu: ¿Y eso qué significa?④|Reimu: O que quer dizer com isso?④
+21|Marisa: Je plaisaaante.②|Marisa: Es brooooma.②|Marisa: Brincadeiriiinha.②
+23|Marisa: Hm ? Reimu, c'est quoi cette bouteille ?|Marisa: ¿Hum? Reimu, ¿qué es esa botella que tienes ahí?|Marisa: Hum? Reimu, que garrafa é essa aí?
+24|Reimu: Ah, celle-ci ?|Reimu: Ah, ¿esta?|Reimu: Ah, esta aqui?
+25|Reimu: C'est là que j'ai scellé ces esprits maléfiques.②|Reimu: Aquí es donde sellé a esos espíritus malignos.②|Reimu: Foi aqui que selei aqueles espíritos malignos.②
+26|Marisa: C'est quoi, cette histoire ?⑧ Et tu comptes en faire quoi ?|Marisa: ¿Pero qué dices?⑧ ¿Y para qué lo vas a usar?|Marisa: Que história é essa?⑧ E o que vai fazer com isso?
+27|Reimu: Je pensais les prendre comme serviteurs.②|Reimu: Pensaba usarlos de sirvientes.②|Reimu: Pensei em usá-los como meus servos.②
+28|Marisa: Hé ! Tu es prêtresse ou invocatrice d'esprits maléfiques ?!|Marisa: ¡Oye! ¿Eres sacerdotisa o invocadora de espíritus malignos?|Marisa: Ei! Você é sacerdotisa ou invocadora de espíritos malignos?!
+29|Reimu: Allons, je plaisantais !②|Reimu: ¡Venga, era broma!②|Reimu: Ah, eu só estava brincando!②
+30|Reimu: En fait, c'est pour ma collection.⑥|Reimu: En realidad, es para mi colección.⑥|Reimu: Na verdade, é para a minha coleção.⑥
+32|Marisa: C'est parce que tu collectionnes ça que ton sanctuaire est démoli.|Marisa: Por coleccionar cosas así te destrozan el santuario.|Marisa: É por colecionar coisas assim que destroem o seu santuário.
+33|Reimu: Euh, eh bien...①|Reimu: Eh, bueno...①|Reimu: É, bem...①
+34|Marisa: Hmm.|Marisa: Hum.|Marisa: Hum.
+35|Plus tard, cette nuit-là...|Más tarde, esa noche...|Mais tarde, naquela noite...
+36|Reimu: Mmm.②|Reimu: Mmm.②|Reimu: Hmm.②
+37|Marisa: J'en étais sûre. Cette bouteille ne l'inquiète pas le moins du monde.|Marisa: Lo sabía. Esa botella no le preocupa lo más mínimo.|Marisa: Eu sabia. Ela não está nem um pouco preocupada com essa garrafa.
+38|Marisa: Elle croit que le sanctuaire va rester intact, après tout ça ?|Marisa: ¿Cree que el santuario va a seguir entero después de todo?|Marisa: Será que ela acha que o santuário vai ficar inteiro depois disso?
+39|Marisa: Mais oui, un sanctuaire, c'est fait pour être démoli.②|Marisa: Eso es, los santuarios están para destrozarlos.②|Marisa: Isso mesmo, santuário foi feito para ser destruído.②
+40|(A-ah bon !①)|(¡A-ah, sí!①)|(A-ah, é!①)
+41|Marisa: Allons-y...|Marisa: Allá voy...|Marisa: Lá vou eu...
+42|(Clic)|(Clic)|(Clique)
+43|(À pas de loup)|(De puntillas)|(De mansinho)
+44|(Hihihi. Je vais l'ouvrir...)|(Jijiji. Voy a abrirla...)|(Hihihi. Vou abrir...)
+45|(À plus, Reimu. Un autre travail t'attend demain matin. Fais de beaux rêves.②)|(Adiós, Reimu. Mañana te espera otro trabajo. Dulces sueños.②)|(Até mais, Reimu. Amanhã tem outro trabalho à sua espera. Bons sonhos.②)
+46|Reimu: H-hum...|Reimu: E-eh...|Reimu: H-hum...
+47|Reimu: On d-dirait qu'il fait froid... Impossible, c'est encore l'été, non ?|Reimu: P-parece que hace frío... No puede ser, aún es verano, ¿no?|Reimu: P-parece que está esfriando... Não pode ser, ainda é verão, né?
+48|Reimu: ...NON ?①|Reimu: ...¿¡NO!?①|Reimu: ...NÉ?①
+49|KYAAAAAAAAAAAAAAAAAH !!⑦⑦⑦|¡¡KYAAAAAAAAAAAAAAAAH!!⑦⑦⑦|KYAAAAAAAAAAAAAAAAAH!!⑦⑦⑦
+50|Quoi qu'il en soit, pour les habitants de Gensokyo, ce monde est toujours aussi paisible. Enfin bon...|Sea como sea, para los habitantes de Gensokyo este mundo sigue siendo tan pacífico como siempre. En fin...|Seja como for, para os moradores de Gensokyo este mundo continua pacífico como sempre. Enfim...
+52|BONNE FIN No.1|FINAL BUENO No.1|FINAL BOM No.1
+53|Félicitations !!|¡¡Felicidades!!|Parabéns!!
+54|Marisa: C'est quand même bizarre. Mettre des esprits en bouteille et les rapporter chez soi, comme si de rien n'était...|Marisa: Aun así, es raro. Meter espíritus en una botella y traerlos a casa como si nada...|Marisa: É estranho mesmo assim. Prender espíritos numa garrafa e trazer para casa como se nada fosse...
+55|Marisa: Bon, elle n'est pas normale non plus...①|Marisa: Bueno, ella tampoco es muy normal...①|Marisa: Bom, ela também não é muito normal...①
+56|Marisa: En tout cas, cette bouteille est vraiment louche...|Marisa: De todos modos, esa botella es muy sospechosa...|Marisa: De qualquer forma, essa garrafa é muito suspeita...
+57|(Hihihi. Elle dort bien.)|(Jijiji. Qué bien duerme.)|(Hihihi. Ela dorme tão bem.)
+58|(À plus, Reimu. Je vais l'examiner un peu. Bonne nuit.②)|(Adiós, Reimu. Voy a examinarla un poco. Buenas noches.②)|(Até mais, Reimu. Vou examinar isto um pouco. Boa noite.②)
+59|Marisa: Hmm, je m'en doutais, ça fait un peu peur de l'ouvrir...|Marisa: Hum, lo que pensaba, da un poco de miedo abrirla...|Marisa: Hum, como eu pensava, dá um pouco de medo abrir...
+60|Marisa: Elle est étrangement froide, aussi.|Marisa: Y está extrañamente fría.|Marisa: E está estranhamente fria.
+61|Marisa: Hmm, on dirait vraiment qu'il y a des esprits maléfiques dedans.|Marisa: Hum, de verdad parece que hay espíritus malignos dentro.|Marisa: Hum, parece mesmo que há espíritos malignos aqui dentro.
+62|Marisa: Mais pourquoi Reimu a rapporté un truc pareil ?|Marisa: ¿Pero por qué Reimu se trajo algo así?|Marisa: Mas por que a Reimu trouxe uma coisa dessas?
+63|(Et toi, pourquoi tu l'as volé ?①)|(¿Y tú por qué lo robas?①)|(E você, por que roubou?①)
+64|Marisa: Bon, de toute façon, je n'en ai pas besoin. Je ferais mieux de la remettre. Voilà...|Marisa: Bueno, no me hace falta. Mejor la devuelvo a su sitio. Así...|Marisa: Bom, eu não preciso disto. É melhor devolver. Pronto...
+65|Marisa: !! La bouteille vient de bouger, là ?!|Marisa: ¡¡La botella se acaba de mover!!|Marisa: !! A garrafa se mexeu agora?!
+66|Marisa: N-non, il ne s'est rien passé... Aah...|Marisa: N-no, no ha pasado nada... Aah...|Marisa: N-não, não foi nada... Aah...
+67|(Crac !)|(¡Crac!)|(Crash!)
+68|Marisa: Ah...|Marisa: Ah...|Marisa: Ah...
+69|Marisa: Bah, tant pis...①|Marisa: Bah, da igual...①|Marisa: Ah, tudo bem...①
+70|(C'est grave, c'est grave.)|(Esto es grave, muy grave.)|(Nada bem, nada bem.)
+71|Marisa: Ah, tiens, l'oiseau bleu du bonheur est là-bas !① Je le suis !①|Marisa: ¡Ah, mira, el pájaro azul de la felicidad!① ¡Voy tras él!①|Marisa: Ah, olha, o pássaro azul da felicidade!① Vou atrás dele!①
+72|Le lendemain matin...|A la mañana siguiente...|Na manhã seguinte...
+73|Reimu: Hmm, où est passée cette bouteille ?|Reimu: Hum, ¿dónde habrá ido esa botella?|Reimu: Hum, onde foi parar aquela garrafa?
+74|Reimu: C'est embêtant, j'y ai scellé les esprits que je n'ai pas pu exterminer là-bas...|Reimu: Qué mal, ahí sellé a los espíritus que no pude exterminar...|Reimu: Que perigo, foi ali que selei os espíritos que não consegui exterminar...
+75|Reimu: Si le bouchon sautait, ce serait vraiment grave.|Reimu: Sería terrible que se abriera el tapón.|Reimu: Seria terrível se a tampa se soltasse.
+76|Marisa: Ahahahahaha...⑧|Marisa: Jajajajaja...⑧|Marisa: Ahahahahaha...⑧
+77|BONNE FIN No.2|FINAL BUENO No.2|FINAL BOM No.2
+78|Ah, je me suis bien amusée !②|¡Ah, qué divertido!②|Ah, foi divertido!②
+79|Lancer sa magie à fond comme ça, qu'est-ce que ça fait du bien !|¡Qué bien sienta soltar toda la magia de esa manera!|Usar a magia com toda a força faz um bem danado!
+80|Pfiou...③|Uf...③|Ufa...③
+81|Mais je me demande ce que c'était, tout ce remue-ménage...|Pero me pregunto a qué venía tanto alboroto...|Mas o que será que foi toda essa confusão...
+82|Pourquoi ces esprits maléfiques sont-ils venus dans le monde des humains ?|¿Por qué vinieron esos espíritus malignos al mundo humano?|Por que aqueles espíritos malignos vieram ao mundo humano?
+83|...Et si ?|...¿Y si...?|...Será que?
+84|Et si des gens louches les avaient invoqués par une cérémonie louche ?|¿Y si gente sospechosa los invocó con una ceremonia sospechosa?|Será que pessoas suspeitas os invocaram com uma cerimônia suspeita?
+85|Et si quelqu'un voulait répandre sa religion louche ?|¿Y si alguien quería difundir su religión sospechosa?|Será que alguém queria espalhar sua religião suspeita?
+86|Et si quelqu'un voulait infecter les humains avec un virus louche ?|¿Y si alguien quería infectar a los humanos con un virus sospechoso?|Será que alguém queria infectar os humanos com um vírus suspeito?
+87|Louche, vraiment très louche...|Sospechoso, muy sospechoso...|Suspeito, muito suspeito...
+88|(On avait juste trop de temps à perdre...)|(Es que nos aburríamos mucho...)|(É que a gente estava à toa...)
+90|Enfin, maintenant que c'est réglé, je vais voir si Reimu veut bien venir se balader avec moi.|En fin, ahora que está resuelto, a ver si Reimu se viene conmigo a dar una vuelta.|Enfim, agora que acabou, vou ver se a Reimu topa sair comigo para algum lugar.
+91|Marisa: Yo !③ Tu es là, Reimu ?|Marisa: ¡Buenas!③ ¿Estás ahí, Reimu?|Marisa: Opa!③ Está aí, Reimu?
+92|Reimu: Ah, Marisa ! Quoi de neuf ?|Reimu: ¡Ah, Marisa! ¿Qué pasa?|Reimu: Ah, Marisa! O que foi?
+93|Marisa: On a du temps à tuer, allons nous amuser quelque part. Je m'ennuie.|Marisa: Tenemos tiempo libre, vamos a alguna parte. Me aburro.|Marisa: Temos tempo de sobra, vamos passear. Estou entediada.
+94|Reimu: Du temps à tuer ? D'accord. On y va.|Reimu: ¿Tiempo libre? Vale, claro. Vamos.|Reimu: Tempo de sobra? Tá bom. Vamos.
+95|Reimu: Attends un instant, je vais me changer.|Reimu: Espera un momento, voy a cambiarme de ropa.|Reimu: Espera um pouco, vou trocar de roupa.
+96|Reimu: Désolée de t'avoir fait attendre. Ça a été long ?|Reimu: Perdona la espera. ¿He tardado mucho?|Reimu: Desculpe a demora. Esperou muito?
+97|Marisa: Très long.|Marisa: Muchísimo.|Marisa: Esperei.
+99|Marisa: Bon, on y va.|Marisa: Bueno, vámonos.|Marisa: Então vamos.
+100|Reimu: Et on va où, au juste ?①|Reimu: ¿Y adónde vamos exactamente?①|Reimu: E aonde a gente vai, afinal?①
+101|Marisa: Pas encore décidé.|Marisa: Aún no lo he decidido.|Marisa: Ainda não decidi.
+102|Reimu: Tu devrais, peut-être !①|Reimu: ¡Pues deberías!①|Reimu: Pois devia decidir!①
+103|Marisa: Allez, en route !②|Marisa: ¡Venga, en marcha!②|Marisa: Anda, vamos lá!②
+104|Reimu: Hmm...|Reimu: Hum...|Reimu: Hum...
+105|Marisa: Enfin, ça va prendre un moment.|Marisa: Bueno, esto va para largo.|Marisa: Bom, isso vai demorar um pouco.
+106|Reimu: Booon.|Reimu: Valeee.|Reimu: Tá booom.
+107|Reimu: Au fait, tout s'est bien fini cette fois, mais évite de gêner mon travail (exterminer les esprits maléfiques).|Reimu: Por cierto, esta vez acabó bien, pero no te metas en mi trabajo (exterminar espíritus malignos).|Reimu: Aliás, desta vez deu tudo certo, mas não atrapalhe o meu trabalho (exterminar espíritos malignos).
+108|Marisa: Ahahahahaha !③|Marisa: ¡Jajajajaja!③|Marisa: Ahahahahaha!③
+109|Reimu: C'est dangereux, tu sais !|Reimu: ¡Es peligroso, eh!|Reimu: É perigoso, sabia?
+110|Marisa: Si tu le dis.①|Marisa: Si tú lo dices.①|Marisa: Se você diz.①
+111|Reimu: Et alors, le dernier boss, il était comment ?②|Reimu: ¿Y qué tal era el último jefe?②|Reimu: E aí, como era o último chefe?②
+112|Marisa: Hmm, en un mot, bizarre.|Marisa: Hum, en una palabra, raro.|Marisa: Hum, numa palavra, estranho.
+114|Marisa: Plutôt faible, aussi.|Marisa: Y bastante débil.|Marisa: E bem fraquinho.
+116|Marisa: Mais il y avait bien plus que ça chez elle.|Marisa: Pero había mucho más en ella.|Marisa: Mas ela era bem mais do que isso.
+117|Reimu: Ah oui ? J'aurais bien voulu la combattre aussi.|Reimu: ¿Ah, sí? Yo también quería luchar con ella.|Reimu: Ah, é? Eu também queria lutar com ela.
+118|(Elle aime se battre, au fond.)|(En el fondo le gusta pelear.)|(No fundo ela gosta de lutar.)
+119|Marisa: On est arrivées.|Marisa: Hemos llegado.|Marisa: Chegamos.
+120|Reimu: ......Alors,|Reimu: ......A ver,|Reimu: ......Então,
+121|Reimu: On est où, là ?|Reimu: ¿Dónde demonios estamos?|Reimu: Onde é que a gente está?
+122|Marisa: Eh bien, c'est, tu sais...①|Marisa: Bueno, es, ya sabes...①|Marisa: Bom, é, sabe como é...①
+123|Quoi qu'il en soit, pour les habitants de Gensokyo, ce monde est toujours aussi paisible. En gros. Oui...|Sea como sea, para los habitantes de Gensokyo este mundo sigue siendo tan pacífico como siempre. Más o menos. Sí...|Seja como for, para os moradores de Gensokyo este mundo continua pacífico como sempre. Mais ou menos. É...
+124|BONNE FIN No.3|FINAL BUENO No.3|FINAL BOM No.3
+126|Marisa: Quoi, elle n'est pas là ?|Marisa: ¿Cómo, no está en casa?|Marisa: Ué, ela não está em casa?
+127|Marisa: Elle n'est pas là ? Pas là, c'est bien ça ?|Marisa: ¿No está? No está, ¿verdad?|Marisa: Não está? Não está mesmo, né?
+128|Marisa: Hmm...|Marisa: Hum...|Marisa: Hum...
+129|Marisa: Je vais lui laisser une bombe en cadeau.③|Marisa: Le dejaré una bomba de regalo.③|Marisa: Vou deixar uma bomba de presente.③
+130|Reimu: Hé, toi !①|Reimu: ¡Eh, tú!①|Reimu: Ei, você!①
+131|Marisa: Ah, tu ES là.|Marisa: Ah, SÍ que estás.|Marisa: Ah, você ESTÁ aí.
+132|Reimu: Je suis occupée, là.|Reimu: Ahora estoy ocupada.|Reimu: Estou ocupada agora.
+133|Marisa: Par quoi ?|Marisa: ¿Con qué?|Marisa: Com o quê?
+134|Reimu: Par mon travail, bien sûr.|Reimu: Con mi trabajo, claro.|Reimu: Com o meu trabalho, claro.
+135|(Balayer la cour du sanctuaire, entre autres.)|(Barrer el patio del santuario y demás.)|(Varrer o pátio do santuário e coisas assim.)
+136|Marisa: Hmm, le travail...|Marisa: Hum, el trabajo...|Marisa: Hum, o trabalho...
+137|(Exterminer les youkai.)|(Exterminar a los youkai.)|(Exterminar os youkai.)
+139|Reimu: ...Quoi ?|Reimu: ...¿Qué?|Reimu: ...O que foi?
+140|Marisa: Je peux t'aider ?②|Marisa: ¿Te puedo ayudar?②|Marisa: Posso ajudar?②
+141|Reimu: Hein, pourquoi ?|Reimu: ¿Eh, por qué?|Reimu: Hein, por quê?
+142|Marisa: Parce que c'est amusant.②|Marisa: Porque es divertido.②|Marisa: Porque é divertido.②
+143|Reimu: Ah, bon, d'accord. Tiens, tu peux ranger les archives.②|Reimu: Ah, bueno, vale. Puedes ordenar los archivos.②|Reimu: Ah, tá, tudo bem. Você pode organizar os arquivos.②
+144|Marisa: Hein ?①|Marisa: ¿Eh?①|Marisa: Hein?①
+145|Marisa: Hum...|Marisa: Esto...|Marisa: Hum...
+146|Marisa: Bon, d'accord. Les écrits du sanctuaire peuvent être intéressants.|Marisa: Bueno, vale. Los textos del santuario pueden ser interesantes.|Marisa: Bom, tá. Os textos do santuário podem ser interessantes.
+147|Marisa: Je trouverai peut-être le secret de l'immortalité.|Marisa: Quizá encuentre el secreto de la inmortalidad.|Marisa: Talvez eu ache o segredo da imortalidade.
+148|Marisa: Ah, je vois. C'est comme ça que Reimu scelle les esprits maléfiques sans les vaincre...|Marisa: Ah, ya veo. Así es como Reimu sella a los espíritus malignos sin derrotarlos...|Marisa: Ah, entendi. É assim que a Reimu sela os espíritos malignos sem derrotá-los...
+149|Reimu: Marisa, tu travailles ?|Reimu: Marisa, ¿estás trabajando?|Reimu: Marisa, está trabalhando?
+150|Marisa: Ouais.|Marisa: Sí.|Marisa: Tô.
+151|Quoi qu'il en soit, pour les habitants de Gensokyo, ce monde est toujours aussi paisible. En gros...|Sea como sea, para los habitantes de Gensokyo este mundo sigue siendo tan pacífico como siempre. Más o menos...|Seja como for, para os moradores de Gensokyo este mundo continua pacífico como sempre. Mais ou menos...
+152|BONNE FIN No.4|FINAL BUENO No.4|FINAL BOM No.4
+153|Argh...⑧|Agh...⑧|Ai...⑧
+154|Aaargh...⑧⑧|Aaagh...⑧⑧|Aaai...⑧⑧
+155|Elle a fini par s'échapper, alors...|Al final se ha escapado...|No fim ela conseguiu fugir...
+156|Quelle honte...|Qué vergüenza...|Que vergonha...
+157|Moi, une prêtresse...|Y yo soy sacerdotisa...|E eu sou uma sacerdotisa...
+159|Hmm...|Hum...|Hum...
+161|Au fait, pourquoi sont-ils venus dans le monde des humains ?|Ahora que lo pienso, ¿a qué vinieron al mundo humano?|Pensando bem, por que eles vieram ao mundo humano?
+162|Hmm...①|Hum...①|Hum...①
+164|J'ai un mauvais pressentiment.⑧ Hmm...①|Tengo un mal presentimiento.⑧ Hum...①|Estou com um mau pressentimento.⑧ Hum...①
+165|Je le savais !①|¡Lo sabía!①|Eu sabia!①
+166|Ouiiin...①|Buaaah...①|Buááá...①
+167|MAUVAISE FIN No.1|FINAL MALO No.1|FINAL RUIM No.1
+168|Finissez en Normal sans continue !|¡Acaba en Normal sin continuar!|Termine no Normal sem continues!
+169|MAUVAISE FIN No.2|FINAL MALO No.2|FINAL RUIM No.2
+170|J'ai été négligente. Je ne m'attendais pas à ce qu'elle soit si forte...|He sido descuidada. No esperaba que fuera tan fuerte...|Fui descuidada. Não esperava que ela fosse tão forte...
+171|Je devrais peut-être m'entraîner encore un peu.|Quizá debería entrenar un poco más.|Acho que eu devia treinar um pouco mais.
+172|Bah, plus tard.② Je vais aller voir Reimu et l'embêter un peu. (Insouciante)|Bah, ya lo haré.② Voy a ver a Reimu y a chincharla un rato. (Despreocupada)|Ah, depois.② Vou ver a Reimu e implicar com ela um pouco. (Despreocupada)
+174|Reimu: Écoute-moi bien ! C'est parce que tu n'en fais qu'à ta tête que mon sanctuaire est démoli !④|Reimu: ¡Escucha! ¡Por hacer lo que te da la gana, mi santuario está destrozado!④|Reimu: Olha aqui! É porque você fez o que bem quis que meu santuário está destruído!④
+175|Reimu: Il n'y a pas de 'ahaha' qui tienne !!|Reimu: ¡¡Nada de "jajaja"!!|Reimu: Nada de "ahaha"!!
+176|Marisa: Allez, ça arrive tout le temps.②|Marisa: Venga, si pasa siempre.②|Marisa: Ah, isso acontece sempre.②
+177|Reimu: Tais-toi, tais-toi !①|Reimu: ¡Calla, calla!①|Reimu: Cala a boca, cala a boca!①
+178|Je ferais mieux d'étudier.⑧ (La magie.)|Mejor me pongo a estudiar.⑧ (Magia.)|Melhor eu ir estudar.⑧ (Magia.)
+179|MAUVAISE FIN No.3|FINAL MALO No.3|FINAL RUIM No.3
+180|Je ferais mieux de m'entraîner.⑧|Mejor me pongo a entrenar.⑧|Melhor eu ir treinar.⑧
+181|MAUVAISE FIN No.4|FINAL MALO No.4|FINAL RUIM No.4

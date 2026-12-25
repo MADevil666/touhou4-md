@@ -1,0 +1,28 @@
+# niveau (8 : niveau 4 contre Reimu, 9 : niveau 1 de Marisa)|N niveau, M musique, B musique du boss|anglais|francais|espagnol|portugais|japonais (MAIN.EXE d'origine). "/" : coupure de ligne ; "=" : comme l'anglais
+1|N|Phantom Land|=|=|=|幻野　～ Phantom Land
+1|M|Witching Dream|=|=|=|Witching Dream
+1|B|Decoration Battle|=|=|=|装飾戦　～ Decoration Battle
+2|N|Famine/~ Lake of Blood|Famine/~ Lake of Blood|Sequía/~ Lake of Blood|Seca/~ Lake of Blood|枯渇　～ Lake of Blood
+2|M|Break the Sabbath|=|=|=|Break the Sabbath
+2|B|Scarlet Symphony/~ Scarlet Phoneme|=|=|=|紅響曲　～ Scarlet Phoneme
+3|N|Darkness|=|=|=|冥幽　～ Darkness
+3|M|Bad Apple!!|=|=|=|BAD Apple!!
+3|B|Spirit Battle/~ Perdition Crisis|=|=|=|霊戦　～ Perdition crisis
+4|N|Dream of Frail Girl|=|=|=|夢幻　～ Dream of Frail Girl
+4|M|Alice Maestra|=|=|=|アリスマエステラ
+4|B|Vessel of Stars/~ Casket of Star|=|=|=|星の器　～ Casket of Star
+5|N|Phantasmagoria|=|=|=|幻想　～ Phantasmagoria
+5|M|Lotus Love|=|=|=|Lotus Love
+5|B|Sleeping Terror|=|=|=|眠れる恐怖　～/Sleeping Terror
+6|N|Pursuit/~ Raspberry Trap|Poursuite/~ Raspberry Trap|Persecución/~ Raspberry Trap|Perseguição/~ Raspberry Trap|追撃　～ Raspberry Trap
+6|M|Dream Land|=|=|=|Dream Land
+6|B|Faint Dream/~ Inanimate Dream|=|=|=|幽夢　～ Inanimate Dream
+7|N|Quiet Closing for/Wonderful You/~ Puckish Angel|Un sommeil paisible/pour un être merveilleux/~ Puckish Angel|Un sueño sereno/para alguien maravilloso/~ Puckish Angel|Um sono sereno/para alguém maravilhoso/~ Puckish Angel|すばらしい君に静かな暝りを/～ Puckish Angel
+7|M|The Inevitably/Forbidden Game|=|=|=|禁じざるをえない遊戯
+7|B|Illusion of a Maid/~ Icemilk Magic|=|=|=|メイド幻想　～ Icemilk Magic
+8|N||=|=|=|
+8|M||=|=|=|
+8|B|Maiden's Capriccio|=|=|=|少女綺想曲　～ Capriccio
+9|N|Phantom Night|=|=|=|幻夜　～ Phantom Night
+9|M|Selene's Light|=|=|=|Selene's light
+9|B|Decoration Battle|=|=|=|装飾戦　～ Decoration Battle

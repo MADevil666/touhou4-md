@@ -1,0 +1,75 @@
+# Liste blanche : seuls les outils et les sources écrites à la main sont publiés.
+# Pas de fichiers du jeu d'origine, d'images, de musiques, de captures ni de fichiers générés
+# (ils se régénèrent depuis le jeu d'origine : voir README.md).
+/*
+!/.gitignore
+!/README.md
+
+!/extraction/
+/extraction/*
+!/extraction/*.py
+
+!/megadrive/
+/megadrive/*
+!/megadrive/README.md
+!/megadrive/build.bat
+!/megadrive/mk.sh
+
+# --- convertisseurs
+!/megadrive/gen/
+/megadrive/gen/*
+!/megadrive/gen/*.py
+!/megadrive/gen/drums.json
+!/megadrive/gen/musiques.txt
+!/megadrive/gen/demos.txt
+!/megadrive/gen/fonts/
+!/megadrive/gen/lang/
+/megadrive/gen/lang/*.json
+!/megadrive/gen/mesures/
+/megadrive/gen/mesures/*
+!/megadrive/gen/mesures/*.py
+!/megadrive/gen/pilote/
+!/megadrive/gen/journaux/
+/megadrive/gen/journaux/*
+!/megadrive/gen/journaux/journal.cpp
+!/megadrive/gen/journaux/relever.py
+!/megadrive/gen/journaux/pmdwin.patch
+!/megadrive/gen/rendu/
+/megadrive/gen/rendu/*
+!/megadrive/gen/rendu/vgm.cpp
+
+# --- jeu (SGDK) ; *_data.* et les en-têtes générés sont recréés par build.bat data
+!/megadrive/src/
+/megadrive/src/*
+!/megadrive/src/boot/
+!/megadrive/src/main.c
+!/megadrive/src/bomb.h
+!/megadrive/src/bonus.h
+!/megadrive/src/boss?.h
+!/megadrive/src/bullets.h
+!/megadrive/src/bullets.s
+!/megadrive/src/danmaku.h
+!/megadrive/src/drv_xgm2.s
+!/megadrive/src/enemies.s
+!/megadrive/src/items.h
+!/megadrive/src/lang.h
+!/megadrive/src/menu.h
+!/megadrive/src/menu_commun.h
+!/megadrive/src/menu_fins.h
+!/megadrive/src/menu_records.h
+!/megadrive/src/menu_titre.h
+!/megadrive/src/overlay.h
+!/megadrive/src/shots.s
+!/megadrive/res/
+/megadrive/res/*
+!/megadrive/res/sound.res
+
+# --- essais (BizHawk)
+!/megadrive/test/
+/megadrive/test/*
+!/megadrive/test/*.py
+!/megadrive/test/*.lua
+!/megadrive/test/*.sh
+!/megadrive/test/cfg.ini
+/megadrive/test/addr.lua
+**/__pycache__/

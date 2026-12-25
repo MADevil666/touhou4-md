@@ -1,0 +1,277 @@
+# numero du texte anglais (python gen/dialogues.py en donne la liste)|francais|espagnol|portugais. "/" : ligne imposee. Signes : ① goutte, ② coeur, ③ etoile, ④ colere, ⑥ notes, ⑧ feux follets
+1|Je sais que tu es là. Toi qui n'es pas humaine, montre-toi, s'il te plaît.|Sé que estás ahí. Señorita no humana, sal, por favor.|Eu sei que você está aí. Senhorita não humana, apareça, por favor.
+2|...Tiens ? Je me suis trompée ?|...¿Eh? ¿Me he equivocado?|...Ué? Será que errei?
+3|Au hasard, comme ça, ça ne peut pas marcher.①|Así, a ciegas, no hay manera.①|Chutando assim não vai dar certo mesmo.①
+4|Bon, au suivant.|Bueno, a por la siguiente.|Bom, vamos à próxima.
+5|Coucou !⑥ Tu cherches au hasard, mais tu cherches quoi, au juste ?|¡Holaaa!⑥ Buscas a ciegas, ¿pero qué buscas exactamente?|Oieee!⑥ Você está chutando, mas o que está procurando?
+6|Ah, la voilà, la youkai !②|¡Ah, aquí está la youkai!②|Ah, achei a youkai!②
+7|Qui ça ?!④|¿¡Quién!?④|Quem?!④
+8|Je suis à la recherche de youkai.|Estoy buscando youkai.|Estou procurando youkai.
+9|Pour quoi faire ?|¿Para qué?|Para quê?
+10|Les éliminer.|Para eliminarlos.|Para eliminá-los.
+11|Ah bon. Alors, bon courage !①|Ah, vaya. ¡Pues mucha suerte!①|Ah, é? Então boa sorte!①
+12|Sur ce, si tu veux bien m'excuser...①①|Bueno, si me disculpas, yo me voy ya.①①|Bom, se me dá licença, eu já vou indo.①①
+13|Mais c'est de toi que je parle, bien sûr !|¡Me refiero a ti, claro!|Estou falando de você, é claro!
+14|Oh, tu es perspicace.|Vaya, qué lista eres.|Nossa, como você é esperta.
+15|Simple youkai des montagnes/Orange|Youkai común de la montaña/Orange|Youkai comum da montanha/Orange
+16|Bien sûr, je ne suis pas humaine. Mais...|Claro que no soy humana. Pero...|É claro que não sou humana. Mas...
+17|Une prêtresse qui n'extermine pas les youkai, ça n'existe pas !|¡No hay sacerdotisa que no extermine youkai!|Não existe sacerdotisa que não extermine youkai!
+18|Prépare-toi !!|¡¡Prepárate!!|Prepare-se!!
+19|Ahaha, ne me sous-estime pas parce que je suis le boss du niveau 1 !|¡Jajaja, no me subestimes por ser la jefa de la fase 1!|Ahaha, não me subestime só porque sou a chefe da fase 1!
+20|Toi, je vais te régler ça en un clin d'oeil !!|¡¡A ti te liquido en un abrir y cerrar de ojos!!|Você eu liquido num piscar de olhos!!
+21|Et voilà !② Maintenant, je te scelle.|¡Listo!② Ahora, a sellarte.|Prontinho!② Agora, vou selar você.
+22|Je ne veux pas encore mourir !⑧|¡Aún no quiero morir!⑧|Ainda não quero morrer!⑧
+23|Allez, résigne-toi. C'était ton destin.|Venga, resígnate. Este era tu destino.|Ah, conforme-se. Esse era o seu destino.
+24|Tiens, qu'est-ce que c'est ? Je ne peux plus avancer.|Vaya, ¿qué es esto? No puedo seguir adelante.|Ué, o que é isto? Não consigo avançar.
+25|Où comptes-tu aller en pleine nuit, en volant dans le ciel ?|¿Adónde piensas ir en plena noche, volando por el cielo?|Aonde pensa que vai no meio da noite, voando pelo céu?
+26|Juste un petit travail.|Un trabajillo de nada.|Só um servicinho.
+27|Allons, allons, ce n'est sûrement pas ça.⑧|Venga ya, eso no puede ser.⑧|Ei, ei, não pode ser só isso.⑧
+28|C'est pourtant ça, alors pousse-toi. Tu gênes.|Pues lo es, así que aparta. Estorbas.|Mas é, então saia da frente. Está atrapalhando.
+29|Hmm. Par une nuit pareille, je ne peux pas te laisser passer.|Ya. En una noche así no puedo dejarte pasar.|Hum. Numa noite destas não posso deixar você passar.
+30|Je le répète : tu gênes. Tu veux bien te pousser ?④|Te lo repito: estorbas. ¿Te quieres apartar?④|Vou repetir: está atrapalhando. Quer sair da frente?④
+31|S-si tu veux passer, il faudra d'abord me battre !⑧|¡S-si quieres pasar, antes tendrás que vencerme!⑧|S-se quiser passar, primeiro vai ter que me vencer!⑧
+32|Alors, je ne vais pas me gêner.②|Pues no me voy a cortar.②|Então não vou me segurar.②
+33|Hiiiii !⑧|¡Aaaah!⑧|Aaaai!⑧
+34|Adieu. Tu n'es qu'un boss de niveau 1, après tout.|Adiós. Al fin y al cabo, solo eres la jefa de la fase 1.|Adeus. No fim, você é só a chefe da fase 1.
+35|C'est trop rageant !|¡Qué rabia!|Que raiva!
+36|Bon, ensuite, il faut... voyons...|Bueno, ahora toca... a ver...|Bom, agora vamos ao... deixa eu ver...
+37|Tiens, c'est toi. Celle de tout à l'heure...|Anda, eres tú. La de antes...|Ah, é você. A de agora há pouco...
+38|Enchantée.|Encantada.|Muito prazer.
+39|Vampire du lac de sang/Kurumi|Vampira del lago de sangre/Kurumi|Vampira do lago de sangue/Kurumi
+40|Je m'appelle Kurumi. Je suis la gardienne de ce lac.|Me llamo Kurumi. Soy la guardiana de este lago.|Eu me chamo Kurumi. Sou a guardiã deste lago.
+41|J'élimine tous les gêneurs qui viennent ici, sans exception.②|Derroto a todos los intrusos que vienen aquí, sin excepción.②|Derroto todos os intrusos que vêm aqui, sem exceção.②
+42|Voilà qui est clair.⑧|Más claro, agua.⑧|Explicação bem clara.⑧
+43|Mais on ne vient pas déjà de se battre ?|¿Pero no acabamos de luchar hace un rato?|Mas a gente não lutou agora há pouco?
+44|Mais c'était juste pour voir, ça !①|¡Esooo era solo para tantear!①|Aquiiilo foi só para sondar!①
+45|Bref, je serai sans pitié pour quiconque veut passer, qu'il s'agisse|En fin, no tendré piedad con quien quiera pasar por aquí, ya sea|Enfim, não terei piedade de quem quiser passar por aqui, seja
+46|d'une prêtresse ou non !!|¡¡una sacerdotisa o no!!|uma sacerdotisa ou não!!
+47|C'est bon, c'est bon, j'ai compris.⑧|Vale, vale, ya lo he entendido.⑧|Tá, tá, já entendi.⑧
+48|Allez, rentre chez toi, toi aussi.|Venga, vete a casa tú también.|Anda, vá para casa você também.
+49|Comment j'ai pu perdre ?!|¿¡Cómo he podido perder!?|Como é que eu perdi?!
+50|C'est mon devoir de prêtresse, voilà tout.|Es mi deber como sacerdotisa.|É o dever de uma sacerdotisa.
+51|Tu gênes, petit oiseau.|Estorbas, pajarito.|Está atrapalhando, passarinho.
+52|Tu pourrais regretter ces paroles.|Podrías arrepentirte de decir eso.|Você pode se arrepender de dizer isso.
+53|Pousse-toi, c'est tout. Je suis pressée.|Tú apártate. Tengo prisa.|Só saia da frente. Estou com pressa.
+54|Pas question !|¡Ni hablar!|Nem pensar!
+55|Mais, à bien te regarder, tu es celle de tout à l'heure...|Ahora que me fijo, tú eres la de antes...|Olhando bem, você é a de agora há pouco...
+56|Exact ! Je suis Kurumi, la gardienne du lac.|¡Exacto! Soy Kurumi, la guardiana del lago.|Isso mesmo! Sou Kurumi, a guardiã do lago.
+57|Enchantée.|Mucho gusto.|Prazer em conhecê-la.
+58|Je te prenais pour un simple sous-fifre.|Creía que eras una enemiga del montón.|Achei que você fosse só uma inimiga qualquer.
+59|d'une magicienne ou non !!|¡¡una maga o no!!|uma maga ou não!!
+60|Oui, oui.|Sí, sí.|Tá, tá.
+61|Que tu es faible. Et tu n'es même pas humaine.|Qué débil. Y eso que no eres humana.|Que fraca. E olha que nem humana você é.
+62|C'est rageant...①|Qué rabia...①|Que raiva...①
+63|Quel est cet endroit...|¿Qué será este lugar...?|Que lugar será este...
+64|C'est l'entrée du manoir, à la frontière entre le monde des rêves et|Esta es la entrada de la mansión, en la frontera entre el mundo de los sueños y|Esta é a entrada da mansão, na fronteira entre o mundo dos sonhos e
+65|le monde réel...|el mundo real...|o mundo real...
+66|Je monte la garde ici. Je m'appelle Elly.|Soy quien vigila este lugar. Me llamo Elly.|Sou eu quem vigia este lugar. Eu me chamo Elly.
+67|Gardienne de Mugenkan/Elly|Guardiana de Mugenkan/Elly|Guardiã de Mugenkan/Elly
+68|Et alors ?|¿Y?|E daí?
+69|Oui ?|¿Sí?|Sim?
+70|On va se battre, non ?|Vamos a luchar, ¿no?|A gente vai lutar, né?
+71|O-oui, c'est vrai, mais...①|S-sí, así es, pero...①|É-é, é verdade, mas...①
+72|Quelle journée ! Il est rare que des humains viennent ici, pourtant...|¡Menudo día! Casi nunca vienen humanos por aquí, pero...|Que dia! Quase nunca aparecem humanos aqui, mas...
+73|Tu es la deuxième, rien qu'aujourd'hui.|Eres la segunda, solo en el día de hoy.|Você já é a segunda, só no dia de hoje.
+74|Hein ?! Qui était l'autre ?|¿¡Eh!? ¿Quién era la otra?|Hein?! Quem era a outra?
+75|C'était une magicienne.|Era una maga.|Era uma maga.
+76|Marisa... C'est sûrement elle.|Marisa... Seguro que es ella.|Marisa... Só pode ser ela.
+77|Alors, qu'est-ce qui lui est arrivé ?|¿Y qué ha sido de ella?|E o que aconteceu com ela?
+78|Euh, eh bien, c'est que...|Eh, bueno, es que...|É, bem, é que...
+79|Alors elle est entrée...|Así que ha entrado...|Então ela entrou...
+80|Je n'y peux rien !① Je n'y peux rien !①|¡No pude evitarlo!① ¡No pude evitarlo!①|Não tive culpa!① Não tive culpa!①
+81|Je ne m'étais pas battue depuis si longtemps.①|Hacía mucho que no luchaba.①|Fazia tempo que eu não lutava.①
+82|E-en tout cas, je ne peux pas perdre contre toi !!|¡¡E-en fin, no puedo perder contra ti!!|E-enfim, não posso perder para você!!
+83|Cette fois, je suis sérieuse !!|¡¡Esta vez voy en serio!!|Desta vez é a sério!!
+84|Je suis en miettes, corps et âme...|Estoy hecha polvo, en cuerpo y alma...|Estou em pedaços, de corpo e alma...
+85|Bon, on y va !⑥|¡Bueno, allá voy!⑥|Bom, vamos lá!⑥
+86|Mais pourquoi Marisa est-elle ici...|Pero ¿por qué está aquí Marisa...?|Mas por que a Marisa está aqui...
+87|Où peut bien être l'entrée...|¿Dónde estará la entrada...?|Onde será que fica a entrada...
+88|Oh, une humaine. Tu n'as pas le droit d'être ici !|Vaya, una humana. ¡No puedes estar aquí!|Ora, uma humana. Você não pode ficar aqui!
+89|!! Qui est là ?|¡¡!! ¿Quién anda ahí?|!! Quem está aí?
+90|Moi ? Je suis Elly. Je monte la garde ici.|¿Yo? Soy Elly. Vigilo este lugar.|Eu? Sou a Elly. Vigio este lugar.
+91|Tu tombes bien. Où est l'entrée ?|Me vienes de perlas. ¿Dónde está la entrada?|Veio a calhar. Onde fica a entrada?
+92|Je te dis que je monte la garde ici !!|¡¡Que te digo que vigilo este lugar!!|Já disse que eu vigio este lugar!!
+93|D'abord cette prêtresse, et maintenant toi. J'en ai assez, des humains !|Primero esa sacerdotisa y ahora tú. ¡Estoy harta de los humanos!|Primeiro aquela sacerdotisa, agora você. Estou farta de humanos!
+94|Une prêtresse ?! C'est sûrement Reimu.|¿¡Una sacerdotisa!? Seguro que es Reimu.|Uma sacerdotisa?! Só pode ser a Reimu.
+95|Et donc, cette prêtresse t'a battue.|Así que esa sacerdotisa te ha ganado.|Então você perdeu para essa sacerdotisa.
+96|Mais nooon ! Moi, perdre contre une humaine ? Impossible...①|¡Qué vaaa! ¿Perder yo contra una humana? Imposible...①|Que naaada! Eu, perder para uma humana? Impossível...①
+97|Hmm.⑥ Ah bon, vraiment ?⑥|Hum.⑥ ¿Ah, sí? ¿De verdad?⑥|Hum.⑥ Ah, é? É mesmo?⑥
+98|J'ai encore perdu...①|He vuelto a perder...①|Perdi de novo...①
+99|À la poursuite de Reimu !|¡A por Reimu!|Vou atrás da Reimu!
+100|Pas question qu'elle arrive avant moi !!|¡¡No dejaré que se me adelante!!|Não vou deixar que ela chegue primeiro!!
+101|Il n'y a donc personne, ici ?|¿No habrá nadie por aquí?|Será que não tem ninguém aqui?
+102|Aïe ! C'est Reimu !!|¡Ay! ¡¡Es Reimu!!|Eita! É a Reimu!!
+103|Marisa ?! Qu'est-ce que tu fais ici ?!|¿¡Marisa!? ¿¡Pero qué haces aquí!?|Marisa?! O que você está fazendo aqui?!
+104|Euh, eh bien, tu sais...|Eh, bueno, ya sabes...|É, bem, sabe como é...
+105|Magicienne des rêves rouges/Marisa Kirisame|Maga de los sueños rojos/Marisa Kirisame|Maga dos sonhos vermelhos/Marisa Kirisame
+106|Tu mijotes encore un mauvais coup, pas vrai ?|Ya estás tramando otra de las tuyas, ¿verdad?|Você está aprontando alguma de novo, não é?
+107|Un mauvais coup, je ne dirais pas ça...|Yo no diría tanto...|Eu não diria isso...
+108|En tout cas, à partir d'ici, je m'en charge !!|¡¡En fin, a partir de aquí me encargo yo!!|Enfim, daqui em diante eu cuido de tudo!!
+109|Il y a une chose que je veux faire avant que tu t'en charges !|¡Hay algo que quiero hacer antes de que te encargues!|Tem uma coisa que quero fazer antes que você cuide de tudo!
+110|Pas question !④ Je dois me dépêcher !|¡De eso nada!④ ¡Tengo que darme prisa!|De jeito nenhum!④ Preciso me apressar!
+111|Alors, ça se règle au combat !|¡Entonces habrá que luchar!|Então vai ter que ser na luta!
+112|Tu l'auras voulu !!|¡¡Conque quieres pelea!!|Então você quer briga!!
+113|Allez, rentre chez toi !!|¡¡Venga, vete a casa!!|Anda, vá para casa!!
+114|T-tu me le paieras !①|¡M-me las pagarás!①|V-você me paga!①
+115|Je ne dois plus être très loin...|Ya no debe de faltar mucho...|Não deve faltar muito...
+116|Il fait tout noir...|Qué oscuro está esto...|Que breu...
+117|Héhé !②|¡Jeje!②|Hehe!②
+118|Bref, ça ne te regarde pas, Reimu.|En fin, no es asunto tuyo, Reimu.|Enfim, não é da sua conta, Reimu.
+119|Bien sûr que si !④|¡Claro que lo es!④|É claro que é!④
+120|Prêtresse éternelle/Reimu Hakurei|Sacerdotisa eterna/Reimu Hakurei|Sacerdotisa eterna/Reimu Hakurei
+121|En tout cas, c'est dangereux ici. Fais vite demi-tour !!|En fin, esto es peligroso. ¡¡Date la vuelta enseguida!!|Enfim, aqui é perigoso. Volte logo!!
+122|Pas question. Pas avant que la magie de ces lieux soit à moi.|Ni hablar. No hasta que toda la magia de este lugar sea mía.|Nada disso. Só depois que toda a magia daqui for minha.
+123|Tu veux te battre, hein ?④|Quieres pelea, ¿eh?④|Quer briga, é?④
+124|Hihihihi...②|Jijijiji...②|Hihihihi...②
+125|Adieu, Reimu. Je prierai pour le repos de ton âme.|Adiós, Reimu. Rezaré por el descanso de tu alma.|Adeus, Reimu. Vou rezar pelo descanso da sua alma.
+126|Je ne suis pas morte !④|¡No me des por muerta!④|Não me mate por conta própria!④
+127|Oups.②|Uy.②|Opa.②
+128|Montre-toi. Je sais que tu es là.|Sal. Sé que estás ahí.|Apareça. Eu sei que está aí.
+129|Qui c'est ? À une heure pareille...|¿Quién es? A estas horas...|Quem é? A uma hora destas...
+130|C'est toi qui es derrière toute cette histoire, pas vrai ?|Tú eres la causante de todo este alboroto, ¿verdad?|É você que está por trás de toda esta confusão, não é?
+131|Rhaa, que de bruit... Mais tu es qui, toi...?|Jo, qué ruidosa... ¿Y tú quién eres...?|Ai, que barulho... Quem é você, afinal...?
+132|Je suis Reimu, la prêtresse ! Je viens te sceller, toi et ce manoir !|¡Soy Reimu, la sacerdotisa! ¡Vengo a sellarte junto con esta mansión!|Sou Reimu, a sacerdotisa! Vim selar você junto com esta mansão!
+133|C'est toi, la cause de tout ça, non ?|Tú eres la causa de todo, ¿no?|Você é a causa de tudo isto, né?
+134|Oh, dis donc. Me traiter comme une youkai...|Pero bueno. Tratar a la gente como si fuera un youkai...|Mas que coisa. Tratar os outros feito youkai...
+135|Tu n'es pas humaine, pourtant...|Pero si no eres humana...|Mas você nem é humana...
+136|En clair, je suis venue te battre !!|¡¡O sea, que he venido a derrotarte!!|Ou seja, eu vim derrotar você!!
+137|Oh, c'est embêtant. Alors, tu es une ennemie...|Vaya, qué problema. Así que eres una enemiga...|Nossa, que problema. Então você é inimiga...
+138|Tu es bien réveillée ?|¿Estás despierta?|Você está acordada?
+139|Quel toupet !④ Je ne dormais pas !|¡Qué grosera!④ ¡No estaba durmiendo!|Que falta de educação!④ Eu não estava dormindo!
+140|Je ne me suis pas encore présentée.|Aún no me he presentado.|Ainda não me apresentei.
+141|Je suis Yuuka, la maîtresse de ce manoir. Enchantée.②|Soy Yuuka, la dueña de esta mansión. Encantada.②|Sou Yuuka, a dona desta mansão. Muito prazer.②
+142|Beauté des ténèbres/éternelles/Yuuka Kazami|Belleza de la/oscuridad eterna/Yuuka Kazami|Beleza das trevas eternas/Yuuka Kazami
+143|Dommage, c'est ici qu'on se quitte.|Lástima que nos despidamos aquí.|Pena que a gente se despede aqui.
+144|Ne me sous-estime pas parce que je viens de me réveiller.②|No me subestimes porque acabe de despertarme.②|Não me subestime só porque acabei de acordar.②
+145|Enfin, si tu tiens à vivre un peu plus longtemps !!|¡¡Si es que quieres vivir un poco más!!|Isso se quiser viver um pouco mais!!
+146|Bien sûr, je serai sans pitié.②|Claro que no tendré piedad.②|É claro que não terei piedade.②
+147|Mmm...①①|Mmm...①①|Hmm...①①
+148|Aïe, je t'ai sous-estimée !|¡Ay, te he subestimado!|Ai, eu subestimei você!
+149|Pour l'instant, je bats en retraite !!|¡¡De momento, me retiro!!|Por enquanto, vou recuar!!
+150|Tu crois que je vais te laisser filer ?!|¿¡Crees que te voy a dejar escapar!?|Acha que vou deixar você fugir?!
+151|Je te poursuivrai jusqu'au fond de l'enfer !!|¡¡Te perseguiré hasta el fondo del infierno!!|Vou perseguir você até o fundo do inferno!!
+152|Mais je ne viens pas de l'enfer, moi !!|¡¡Pero si yo no soy del infierno!!|Mas eu nem sou do inferno!!
+153|B-bref, tu ne m'échapperas pas !!|¡¡B-bueno, no te vas a escapar!!|B-bom, você não vai fugir!!
+154|C'est... incroyable !|Esto es... ¡increíble!|Isto é... incrível!
+155|!? Qui est là ?!|¿¡!? ¿¡Quién anda ahí!?|!? Quem está aí?!
+156|Qui est là ?! C'est à moi de dire ça...|¿¡Quién anda ahí!? Eso lo digo yo...|Quem está aí?! Essa fala é minha...
+157|Rhaa, que de bruit... À une heure pareille...|Jo, qué ruidosa... A estas horas...|Ai, que barulho... A uma hora destas...
+158|Ah, désolée.|Ah, perdona.|Ah, desculpe.
+159|Mais tu vas devoir me tenir compagnie encore un peu.|Pero vas a tener que acompañarme un ratito más.|Mas vai ter que me fazer companhia mais um pouco.
+160|Bonne nuit...|Buenas noches...|Boa noite...
+161|Ne t'endors pas !|¡No te duermas!|Não durma!
+162|Et alors ?|¿Y qué?|E então?
+163|Je vais te battre et m'emparer de ton pouvoir !|¡Voy a derrotarte y a quedarme con tu poder!|Vou derrotar você e ficar com o seu poder!
+164|Enfin, si tu dors, ce sera du gâteau.②|Aunque, si estás dormida, será pan comido.②|Se bem que, com você dormindo, vai ser moleza.②
+165|Hmm.|Ya, ya.|Sei.
+166|Allez, on commence !②|¡Venga, empecemos!②|Anda, vamos começar!②
+167|Vous êtes bien insolents, vous, les humains.|Qué insolentes sois los humanos.|Como vocês, humanos, são insolentes.
+168|Si tu veux vivre longtemps, tu ferais mieux de rester sage.|Si quieres vivir mucho, más te vale portarte bien.|Se quiser viver muito, é melhor ficar quietinha.
+169|Plutôt mourir que de mener une vie ennuyeuse !|¡Prefiero morir a llevar una vida aburrida!|Prefiro morrer a levar uma vida chata!
+170|Mmm...①①|Mmm...①①|Hmm...①①
+171|Tu crois que je vais te laisser filer ?|¿Crees que te voy a dejar escapar?|Acha que vou deixar você fugir?
+172|Salut !②|¡Adiós!②|Tchau!②
+173|C'est donc par là !|¡Así que por ahí!|Então é por ali!
+174|Hihi, hihi, hihihihihihi...|Jiji, jiji, jijijijijiji...|Hihi, hihi, hihihihihihi...
+175|O-où est-elle passée ?|¿A-adónde ha ido?|A-aonde ela foi?
+176|Hihihi.②|Jijiji.②|Hihihi.②
+177|À plus !⑥|¡Hasta luego!⑥|Até mais!⑥
+178|C'est rageant !① Mais je ne vais pas abandonner ici !!|¡Qué rabia!① ¡¡Pero no puedo rendirme aquí!!|Que raiva!① Mas não posso desistir aqui!!
+179|Allez, fais donc demi-tour.|Venga, date la vuelta de una vez.|Ah, volte logo para casa.
+180|Où es-tu ?!|¿¡Dónde estás!?|Onde você está?!
+181|Avec si peu de force, tu ne fais pas le poids contre moi.|Con tan poca fuerza no eres rival para mí.|Com essa força, você não é páreo para mim.
+182|Tais-toi !!|¡¡Cállate!!|Cala a boca!!
+183|C'est toi qui devrais te taire. À plus !⑥|Eres tú la que debe callarse. ¡Hasta luego!⑥|Quem tem que calar a boca é você. Até mais!⑥
+184|Kyah !!|¡¡Kyah!!|Kyah!!
+185|Quoi ?!|¿¡Qué!?|O quê?!
+186|Où es-tu passée ?!|¿¡Adónde has ido!?|Aonde você foi?!
+187|Hihihihihi...②|Jijijijiji...②|Hihihihihi...②
+188|Hmm... C'est rageant, mais je ne sens plus du tout sa présence.|Hum... Me da rabia, pero no noto su presencia en absoluto.|Hum... Dá raiva, mas não sinto mais a presença dela.
+189|On dirait que ça s'arrête là pour moi...|Parece que hasta aquí he llegado...|Parece que para mim acaba aqui...
+190|Reviens quand tu seras un peu plus forte !②|¡Vuelve cuando seas un poco más fuerte!②|Volte quando estiver um pouco mais forte!②
+191|Grrr !|¡Grrr!|Grrr!
+192|Me voilà ! Rends-toi !!|¡Aquí estoy! ¡¡Ríndete!!|Cheguei! Renda-se!!
+193|Ahahahahaha !②|¡Jajajajajaja!②|Ahahahahaha!②
+194|Quoi, qu'est-ce qu'il y a de drôle ?①|¿Qué te hace tanta gracia?①|Qual é a graça?①
+195|Une humaine qui vient jusqu'ici, voyons !②|¡Mira que venir una humana hasta aquí!②|Uma humana vir parar num lugar destes!②
+196|Hein ?|¿Eh?|Hein?
+197|I-il y a quelque chose, ici ?|¿A-aquí hay algo?|T-tem alguma coisa aqui?
+198|Dans quelques heures, tu seras une brume d'atomes.②|En unas horas serás una niebla de átomos.②|Em algumas horas você vai virar uma névoa de átomos.②
+199|Enfin...|Bueno...|Bom...
+200|je me disais que ce serait amusant.②|pensé que estaría bien que pasara.②|eu pensei que seria legal se acontecesse.②
+201|Hé !!|¡¡Oye!!|Ei!!
+202|Trêve de plaisanteries...|Bromas aparte...|Brincadeiras à parte...
+203|Bravo d'être arrivée jusqu'ici.|Has hecho bien en llegar hasta aquí.|Muito bem, você conseguiu chegar até aqui.
+204|Franchement, c'était du gâteau.|La verdad, ha sido pan comido.|Para ser sincera, foi moleza.
+205|Bon, je vais être sérieuse, alors.②|Pues voy a ponerme seria.②|Bom, então vou lutar a sério.②
+206|Évidemment. Sinon, ce ne serait pas drôle.|Claro. Si no, no tendría gracia.|Claro. Senão não teria graça.
+207|Mais si tu me sous-estimes... tu verras.②|Pero si me subestimas... ya verás.②|Mas se você me subestimar... já sabe.②
+208|Allez, j'arrive !!|¡¡Venga, allá voy!!|Lá vou eu!!
+209|On commence !!|¡¡Empecemos!!|Vamos começar!!
+210|Je t'ai rattrapée !|¡Te he acorralado!|Encurralei você!
+211|Oh ? À qui ai-je l'honneur ?|¿Oh? ¿Y tú quién eres?|Oh? E quem seria você?
+212|On vient de se voir !!|¡¡Si nos acabamos de ver!!|A gente acabou de se ver!!
+213|Je plaisante.②|Es broma.②|É brincadeira.②
+214|Il n'y a pas de 'et alors' !!|¡¡Nada de '¿y?'!!|Nada de 'e daí'!!
+215|Assez bavardé, finissons-en !!|¡¡Basta de charla y vamos ya!!|Chega de conversa, vamos logo!!
+216|F-finir quoi ?|¿V-vamos a qué?|V-vamos aonde?
+217|Se battre !|¡A luchar!|Lutar!
+218|Bravo d'être arrivée jusqu'ici.|Me impresiona que hayas llegado hasta aquí.|Estou impressionada por você ter chegado até aqui.
+219|Ne me sous-estime pas.|No me subestimes.|Não me subestime.
+220|Enfin. Moi aussi, je vais être sérieuse.|Por fin. Yo también iré en serio.|Até que enfim. Eu também vou lutar a sério.
+221|Mais qu'est-ce que je fais dans un endroit pareil ?①|¿Pero qué hago yo en un lugar como este?①|O que é que eu estou fazendo num lugar destes?①
+222|Hmm...|Hum...|Hum...
+223|Comment ça, un endroit pareil ?|¿Cómo que un lugar como este?|Como assim, um lugar destes?
+224|Oh, qui es-tu ?|Oh, ¿quién eres?|Oh, quem é você?
+225|Eh bien, enchantée.②|Vaya, encantada.②|Ora, muito prazer.②
+226|Servante de rêve/de Genmukai/Mugetsu|Sirvienta de ensueño/de Genmukai/Mugetsu|Criada dos sonhos/de Genmukai/Mugetsu
+227|Je suis Mugetsu. Et ici, c'est mon monde.|Soy Mugetsu. Y este es mi mundo.|Eu sou Mugetsu. E este é o meu mundo.
+228|On dirait que tu es entrée ici sans permission...|Parece que te has colado aquí sin permiso...|Parece que você entrou aqui sem permissão...
+229|B-bon, c'est-à-dire...|B-bueno, es que...|B-bom, é que...
+230|Je ne peux pas ignorer un pouvoir aussi maléfique.|No puedo ignorar un poder tan maligno.|Não posso ignorar um poder tão maligno.
+231|Je suis prêtresse, après tout.|Al fin y al cabo, soy sacerdotisa.|Afinal, sou uma sacerdotisa.
+232|Maléfique ?|¿Maligno?|Maligno?
+233|Ce doit être dur pour toi. Toute seule dans un endroit pareil.|Tú también lo tendrás difícil. Tan sola en un lugar como este.|Deve ser duro para você também. Sozinha num lugar destes.
+234|Encore cet 'endroit pareil' !|¡Otra vez con lo de 'un lugar como este'!|De novo com essa de 'um lugar destes'!
+235|Et puis, je ne suis pas seule. Ma soeur jumelle est là aussi.|Además, no estoy sola. Mi hermana gemela también está aquí.|Além disso, não estou sozinha. Minha irmã gêmea também está.
+236|J'ai un mauvais pressentiment...①|Tengo un mal presentimiento...①|Estou com um mau pressentimento...①
+237|E-en tout cas, je vais te battre !|¡E-en fin, voy a derrotarte!|E-enfim, vou derrotar você!
+238|Quelle drôle d'humaine. Pourquoi moi, justement ?|Qué humana más rara. ¿Por qué yo, precisamente?|Que humana estranha. Por que logo eu?
+239|Inutile de discuter !!|¡¡No hay nada que discutir!!|Não tem discussão!!
+240|Ouiiin...① Tu es trop forte !|Buaaah...① ¡Eres demasiado fuerte!|Buááá...① Você é forte demais!
+241|Hihihi.② Je suis la plus forte !③|Jijiji.② ¡Soy la más fuerte!③|Hihihi.② Eu sou a mais forte!③
+242|Au fait, qu'est-ce que tu es venue faire ici ?|Por cierto, ¿a qué has venido aquí?|Aliás, o que você veio fazer aqui?
+243|Euh, eh bien, c'est que...①|Eh, bueno, es que...①|É, bem, é que...①
+244|...C'étaient de sacrés ennemis.|...Vaya enemigos más duros.|...Que inimigos incríveis.
+245|Et il y a quelqu'un ici ?!|¿¡Y además hay alguien aquí!?|E ainda tem alguém aqui?!
+246|Qui es-tu ?|¿Quién eres?|Quem é você?
+247|Oh, et toi, qui es-tu ?|Vaya, ¿y quién eres tú?|Ora, e quem é você?
+248|Je tue le temps.|Matando el rato.|Estou matando o tempo.
+249|Alors, tu vas me servir d'adversaire, toi aussi.|Así que tú también vas a ser mi rival.|Então você também vai ser minha adversária.
+250|La vie des humains, ça m'est bien égal, tu sais.|A mí la vida de los humanos me da igual, ¿sabes?|Para mim, a vida dos humanos não vale nada, sabia?
+251|Bon, je vais peut-être arrêter, alors.|Entonces igual lo dejo.|Então acho que vou parar.
+252|De toute façon, je n'ai pas l'intention de te laisser repartir.|De todos modos, no pienso dejar que te vayas.|De qualquer forma, não pretendo deixar você ir embora.
+253|Fais donc de ton mieux.|Así que esfuérzate todo lo que puedas.|Então se esforce o quanto puder.
+254|C'était amusant !③ Rejouons ensemble un jour.|¡Ha sido divertido!③ Juguemos otra vez algún día.|Foi divertido!③ Vamos brincar de novo um dia.
+255|Tu jouais avec moi ?!①|¿¡Estabas jugando conmigo!?①|Você estava brincando comigo?!①
+256|Exactement !③|¡Exacto!③|Exatamente!③
+257|Tu n'es pas aussi forte que tu le disais.|No eres tan fuerte como decías.|Você não é tão forte quanto dizia.
+258|Argh...|Agh...|Ugh...
+259|Dans ce cas, je laisse la suite à ma soeur.①|Pues el resto se lo dejo a mi hermana.①|Então deixo o resto com a minha irmã.①
+260|C'est tout ?|¿Eso es todo?|É só isso?
+261|Ta soeur ?|¿Hermana?|Irmã?
+262|Hé, comment as-tu pu perdre ?!④|¡Oye! ¿¡Cómo es que has perdido!?④|Ei, como é que você foi perder?!④
+263|Il y en a encore une ?|¿Otra más?|Tem mais uma?
+264|En voilà, une façon de parler à une inconnue !④|¡Vaya forma de hablarle a una desconocida!④|Isso é jeito de falar com quem acabou de conhecer?④
+265|Démone des illusions/Gengetsu|Demonio de las ilusiones/Gengetsu|Demônio das ilusões/Gengetsu
+266|Bref, je suis Gengetsu, la grande soeur de Mugetsu.|En fin, soy Gengetsu, la hermana mayor de Mugetsu.|Enfim, sou Gengetsu, a irmã mais velha da Mugetsu.
+267|Je ne comprends pas trop ce qui se passe, mais|No entiendo muy bien qué pasa, pero|Não entendi muito bem o que houve, mas
+268|puisqu'elle me l'a demandé, je n'ai qu'à te battre, c'est ça ?|como me lo ha pedido ella, solo tengo que derrotarte, ¿no?|como ela me pediu, é só derrotar você, né?
+269|C'est quoi, cette histoire ?①|¿Pero qué dices?①|Que história é essa?①
+270|Ne nous sous-estime pas. À nous deux, on fait une adulte entière !|No nos subestimes. ¡Entre las dos hacemos una persona completa!|Não nos subestime. Nós duas juntas valemos por uma pessoa inteira!
+271|Pas de quoi se vanter.① Pas de quoi se vanter.①|Eso no es para presumir.① Eso no es para presumir.①|Isso não é motivo de orgulho.① Não é mesmo.①
+272|Bon, allons-y.|Bueno, allá voy.|Bom, lá vou eu.
+273|Encore une ? Ça n'arrête pas, aujourd'hui.|¿Otra más? Hoy no paran de salir.|Mais uma? Hoje não para de aparecer gente.
+274|Moi, je tue juste le temps.①|Yo solo mataba el rato.①|Eu só estava matando o tempo.①
+275|Mmm...①|Mmm...①|Hmm...①
+276|Bon, allons-y !|¡Bueno, allá voy!|Bom, lá vou eu!
