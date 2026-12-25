@@ -47,6 +47,10 @@ en_run:
     add.w   %d1,%d1
     moveq   #0,%d6
     move.b  7(%a0),%d6
+    cmp.b   #192,%d6                // 192 et plus : vitesse negative
+    bcs.s   9f
+    ext.w   %d6
+9:
     move.w  64(%a3,%d1.w),%d4
     muls.w  %d6,%d4
     asr.l   #8,%d4

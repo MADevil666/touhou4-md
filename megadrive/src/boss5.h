@@ -46,11 +46,11 @@ static void disc(s16 x, s16 y, u16 R, u8 col) {
 // ------------------------------------------------------------------ motifs a mouvement special : comme add(), mais avec une boulette speciale par direction
 static void addSpec(const Tmpl* t, s16 X, s16 Y, s8 turn, u8 mode) {
     if (clearT) { add(t, X, Y, SPE); return; }
-    const s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x >= FX(232) || (u16)y >= FX(232)) return;
+    const s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x >= FX(232) || (u16)y >= FX(232) || onPlayer(x, y)) return;
     const u16 kind = t->spawn == BST_PELLET ? pellet : kindOf(t->pat); u16 n = tCount(t); const u8 g = t->group; u8 a = t->angle; decN = 0;
     if (t->spawn == BST_CLOUDF || t->spawn == BST_CLOUDB) fogOpen(x, y, t->spawn == BST_CLOUDB ? 3 : 2, kind);
     if (g == G_RING_A || g == G_SPREAD_A || g == G_SINGLE_A) a += aim(x - FX(4), y - FX(4));
-    if (g == G_RING || g == G_RING_A) { u16 q = 0; const u16 st = 65536UL / n; for (; n--; q += st) addTurnK(x, y, a + (q >> 8), t->speed, turn, kind, mode); }
+    if (g == G_RING || g == G_RING_A) RINGN(n, a, addTurnK(x, y, a, t->speed, turn, kind, mode))
     else if (g == G_RND || g == G_RNDV) while (n--) { const u8 b = a + rnd(); addTurnK(x, y, b, t->speed + (g == G_RNDV ? rnd() & 31 : 0), turn, kind, mode); }
     else { a -= ((n - 1) * t->delta) >> 1; for (; n--; a += t->delta) addTurnK(x, y, a, t->speed, turn, kind, mode); }
     fogClose();
@@ -75,7 +75,7 @@ static void yuuka5Start(void) { memset(&bo, 0, sizeof bo); bo.kind = B_YUUKA5; b
 static bool y5Fly(bool centre) {
     const u16 f = bo.f;
     switch (yz) {
-    case 0: yz = 1; bo.f = 0; bo.y += SP(16); break;
+    case 0: yz = 1; bo.y += SP(16); bo.hurt = 0;      // le compteur du motif continue : apres une phase gagnee aux tirs, elle part sans attendre. fall through
     case 1: if (f >= 32) { bo.f = 0; yz = 2; const s16 x = centre ? SP(192) : SP(64 + rnd()), y = centre ? SP(80) : SP(64 + (rnd() & 63)); yvx = (x - bo.x) >> 6; yvy = (y - bo.y) >> 6; } break;
     case 2: bo.x += yvx; bo.y += yvy; if (f >= 64) { bo.f = 0; yz = 3; } break;
     default: if (f >= 8) { bo.f = 0; yz = 0; bo.mode = 254; bo.y -= SP(16); return TRUE; }
@@ -86,7 +86,7 @@ static bool y5Fly(bool centre) {
 static void y5A(u16 f) {                        // croix en eventail, d'un cote puis de l'autre
     static const u8 A[8] = {0, 0x80, 0x10, 0x70, 0x20, 0x60, 0x30, 0x50};
     if (f == 1) { oFire(BST_16, G_SPREAD, 0, 40, 59, 11, 5); tuneT(&tp); }
-    if ((f & 15) == 15 && f < 128) { const u16 i = f >> 4; tp.angle = A[i]; add(&tp, bo.x + (i & 1 ? SP(32) : SP(-32)), bo.y + SP(16), REG); se(SE_KILL); }
+    if ((f & 15) == 15 && f < 128) { const u16 i = f >> 4; tp.angle = A[i]; add(&tp, bo.x + (i & 1 ? SP(32) : SP(-32)), bo.y, REG); se(SE_KILL); }
     if (f >= 140) Y5E();
 }
 static void y5B(u16 f) {                        // spirale qui accelere, dans un sens puis dans l'autre, avec deux grands anneaux
@@ -103,7 +103,7 @@ static void y5C(u16 f) {                        // eventails qui rebondissent un
     if (f >= 32 && !(f & 15)) { tp.angle = rnd(); addSpec(&tp, bo.x, y, 0, 2); se(SE_PULSE); }
 }
 static void y5D(u16 f) {                        // anneaux de plus en plus serres
-    if (f == 1) oFire(BST_16, G_RING_A, 0, 16, 59, 8, 0);
+    if (f == 1) oFire(BST_16, G_RING_A, tp.angle, 16, 59, 8, 0);      // garde l'angle du motif precedent
     if (f >= 170) { Y5E(); return; }
     if ((f & 15) == 15) { addSpec(&tp, bo.x, bo.y + SP(16), 0, 3); tp.count += 3; se(SE_KILL); }
 }
@@ -126,7 +126,7 @@ static void y5F(u16 f) {                        // le gros laser
     if (f <= 160) yT += 2; else if (yT > 100 && (stageT & 1)) yT--;
     yTone(yT);
     if (!(f & 31)) { oFire(BST_16, G_RING, yA, 72, 76, 32, 0); tuneT(&tp); add(&tp, bo.x, y, REG); yA += 2; se(SE_PULSE); }
-    if (f >= 192 && (stageT & 1)) { oFire(BST_16, G_RND, 0, 32, 55, 2, 0); tuneT(&tp); add(&tp, bo.x, y, REG); }
+    if (f >= 192 && (stageT & 1)) { oFire(BST_16, G_RND, tp.angle, 32, 55, 2, 0); tuneT(&tp); add(&tp, bo.x, y, REG); }
 }
 static void y5G(u16 f) {                        // dernier motif : quatre bras qui tournent
     const s16 y = bo.y + SP(16);
@@ -164,7 +164,7 @@ static void yuuka5Update(void) {
         phaseWon(TRUE, 0); clearBullets(); y5Next(1200); if (bossPhase == 17) { bo.hpEnd = 0; pal0 = PC(128, 64, 64); yPal(2); } y5Reset(); setTone(0); return;
     case 17:
         f = ++bo.f; y5G(f); hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 1000) bossEnd(); return;
-    default: f = ++bo.f; if (f == 32) { yPal(0); clearBullets(); } bossDying();
+    default: f = ++bo.f; if (f == 32) yPal(0); bossDying();
     }
 }
 static void y5Plane(void) {                     // apres les boulettes : disque des vols, et laser dans le plan B, immobile pendant le combat

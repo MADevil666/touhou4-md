@@ -7,12 +7,12 @@ static s16 xRndX(void) { return bo.x - SP(32) + (random() & 1023); }           /
 static s16 xRndY(s16 h) { return bo.y - SP(h) + (random() & 511); }
 static void xTurn(s16 X, s16 Y, u8 a, u8 v, s8 turn, u8 pat, u8 mode) {
     if (clearT) { if (clearT > 17) score += 100; return; }
-    const s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x < FX(232) && (u16)y < FX(232)) addTurnK(x, y, a, v, turn, kindOf(pat), mode);
+    const s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x < FX(232) && (u16)y < FX(232) && !onPlayer(x, y)) addTurnK(x, y, a, v, turn, kindOf(pat), mode);
 }
 // ------------------------------------------------------------------ mini-boss : invincible, tourne autour du haut du terrain, puis se balance et lache ses objets ; bossPhase reste a 0
 static s16 mxR; static u8 mxA, mxP;
 static void midxStart(void) {
-    memset(&bo, 0, sizeof bo); bo.kind = B_MID; bo.x = SP(-16); bo.y = SP(256); bossPhase = 0; mxR = SP(256); mxA = 96; mxP = 0;
+    memset(&bo, 0, sizeof bo); bo.kind = B_MID; bo.x = SP(-16); bo.y = SP(256); bossPhase = 0; bo.vx = SP(4); mxR = SP(256); mxA = 96; mxP = 0;
     DMA_queueDma(DMA_VRAM, (void*)(st0->extra + X_MID * 8), (T_DYN + 12) * 32, 36 * 16, 2);
 }
 static void mxTurn(void) { bo.x = SP(192) + (mul16(sin_tab[(u8)(mxA + 64)], mxR) >> 8); bo.y = SP(96) + (mul16(sin_tab[mxA], mxR) >> 8); mxA -= 2; }
@@ -61,7 +61,8 @@ static s16 xTX;                                 // ou Mugetsu reapparait, ou Gen
 static u8 (*xPrep)(s16 f);
 static void xShield(void) { if (bombT) xBar = 32; if (xBar) xBar--; }
 static void xRing(s16 X, s16 Y, u8 col) { gatherAdd(X, Y, SP(320), 16, -2, col, NULL); gatherAdd(X, Y, SP(320), 16, 2, col, NULL); }
-static void xRain(void) { if (!(stageT & 7)) { oFire(BST_16, G_RING, rnd(), 0x70, 76, 32, 0); xORG(0, bo.kind == B_MUGETSU ? -10 : -48); add(&tp, X, Y, REG); } }      // dernieres series avant la limite de temps
+static u8 xRn, xRa, xC; static s16 gCol[16];      // xRn : la pluie a change le modele de tir commun, comme dans l'original : les motifs qui ne le remettent pas entierement heritent de l'anneau de 32, de sa vitesse et de son angle xRa
+static void xRain(s16 X, s16 Y) { if (!(stageT & 7)) { xRa = rnd(); xRn = 1; oFire(BST_16, G_RING, xRa, 0x70, 76, 32, 0); add(&tp, X, Y, REG); } }      // dernieres series avant la limite de temps
 static void xEnd(void) { bo.mode = 255; bo.f = 0; }
 static void xTiles(void) {                      // apres le dialogue : bouclier, laser et traits a la place des ennemis
     DMA_queueDma(DMA_VRAM, (void*)(st0->extra + X_BAR * 8), T_ENEMY * 32, 81 * 16, 2); DMA_queueDma(DMA_VRAM, (void*)(st0->extra + X_TRAIT * 8), (T_ENEMY + 128) * 32, 8 * 16, 2); curBo = 0xFFFF;
@@ -84,7 +85,7 @@ static u8 mWarp(s16 f, s16 a, s16 b) {          // disparait et reapparait en xT
     static const u8 P[17] = {1, 0, 0, 0, 3, 4, 5, 6, 7, 255, 0, 7, 6, 5, 4, 3, 1};
     if (f >= 16 && f <= 48 && !(f & 1)) { const u8 p = P[(f - 16) >> 1]; if (p) bo.pat = p; if (p == 255) bo.x = xTX; }
     if (f < 48) return 0;
-    if (f < a) { if (f == 48) se(SE_CHARGE); bo.pat = stageT & 1 ? 2 : 1; return 0; }
+    if (f < a) { if (f == 48 && a == 128) se(SE_CHARGE); bo.pat = stageT & 1 ? 2 : 1; return 0; }
     if (f == a) { bo.pat = 0; return 1; } return f < b ? 2 : 3;
 }
 static u8 mxMove(s16 f) { mGather(f); return mWarp(f, 64, 144); }
@@ -93,12 +94,13 @@ static bool xHit(void) {                        // vrai si la phase est finie ; 
     if (xBar) { hitRx = hitRy = 28; hurtBoss(&bo, FALSE); hitRx = 14; } else if (bo.kind == B_GENGETSU || bo.pat <= 2) hurtBoss(&bo, TRUE);
     bo.f++; return bo.hp <= bo.hpEnd;
 }
+static void xRing32(s16 X, s16 Y, u8 a, s8 turn) { const u8 v = 16 + (rnd() & 63); for (u16 i = 0; i < 32 && NBUL < maxB; i++, a += 8) xTurn(X, Y, a, v, turn, 58, 1); }
 static void mFire(void) {
-    const u8 r = xPrep(bo.f); if (!r) return; if (r == 3) { xEnd(); return; } xORG(0, -10);
+    const u8 r = xPrep(bo.f); if (!r) return; if (r == 3) { xEnd(); return; } if (r == 1) xRn = 0; xORG(0, -10);
     switch (bo.mode) {
     case 0: case 6:                             // anneaux tournants, de plus en plus rapides
-        if (r == 1) { xD = 32; xA = rnd(); xN = random() & 1; }
-        else if (!(stageT & 3)) { oFire(BST_PELLET, G_RING, xA, xD, 0, 8, 0); add(&tp, X, Y, REG); xD += 3; xA += xN ? 4 : -4; se(SE_KILL); }
+        if (r == 1) { xD = 32; xC = 8; xA = rnd(); xN = random() & 1; }
+        else if (!(stageT & 3)) { if (xRn) { xRn = 0; xD = 0x70; xC = 32; xA = xRa; } oFire(BST_PELLET, G_RING, xA, xD, 0, xC, 0); add(&tp, X, Y, REG); xD += 3; xA += xN ? 4 : -4; se(SE_KILL); }
         break;
     case 1: case 4: case 5:                     // un seul anneau de quarante
         if (r == 1) { oFire(BST_CLOUDB, G_RING, rnd(), 16, 57, 40, 0); add(&tp, X, Y, REG); se(SE_BLAST); } else xEnd();
@@ -109,11 +111,11 @@ static void mFire(void) {
             for (u16 i = tp.count; i--; q += st) { xTurn(X, Y, q >> 8, 40, -0x20, 59, 9 | FIXV); xTurn(X, Y, q >> 8, 40, 0x20, 59, 9 | FIXV); }
             xA = aim(T106(bo.x), T106(bo.y)); xD = 0x42;
         } else {
-            const u16 k = bo.f & 7; if (!k) xD -= 8; oFire(BST_16, G_SPREAD, xA, 32 + k * 12, 76, 2, xD); add(&tp, X, Y, REG); if (!(stageT & 3)) se(SE_KILL);
+            const u16 k = bo.f & 7; if (!k) xD -= 8; if (xRn) { xRn = 0; xA = xRa; } oFire(BST_16, G_SPREAD, xA, 32 + k * 12, 76, 2, xD); add(&tp, X, Y, REG); if (!(stageT & 3)) se(SE_KILL);
         }
         break;
     default:                                    // deux nuees qui tombent apres avoir ralenti
-        if (r == 2 && (stageT & 1)) { const s16 x = xRndX(), y = xRndY(26); xTurn(x, y, 0, 16 + (rnd() & 63), 0x40, 58, 1); xTurn(x, y, 0x80, 16 + (rnd() & 63), -0x40, 58, 1); se(SE_PULSE); }
+        if (r == 2 && (stageT & 1)) { const s16 x = xRndX(), y = xRndY(26); if (xRn) { xRing32(x, y, 0, 0x40); xRing32(x, y, 0x80, -0x40); } else { xTurn(x, y, 0, 16 + (rnd() & 63), 0x40, 58, 1); xTurn(x, y, 0x80, 16 + (rnd() & 63), -0x40, 58, 1); } se(SE_PULSE); }
     }
 }
 static void xItems(void) { for (u16 i = 0; i < 5; i++) drop(bo.x - SP(64) + (random() & 2047), bo.y - SP(64) + (random() & 2047), power >= POWER_MAX ? I_POINT : i == 2 && power <= POWER_MAX - 5 ? I_BIGPOWER : I_POWER); }
@@ -135,7 +137,7 @@ static void mugetsuUpdate(void) {
             else { u8 n; xPrep = mxMove; do n = random() % 5; while (n == col); col = n; xTX = SP(64) + n * SP(64); }
             bo.f = 0; bo.seen++; bo.mode = bo.seen & 7;
         }
-        if (bo.seen >= 32 && bo.mode != 255 && bo.f > 24) xRain();
+        if (bo.seen >= 32 && bo.mode != 255 && bo.f > 24) xRain(bo.x, bo.y - SP(10));
         const bool to = bo.seen >= 36; if (!to && !xHit()) return;
         if (to) { phaseWon(TRUE, 0); xItems(); if (clearT < 20) clearT = 20; } else phaseWon(FALSE, 100);
         nextPhase(0); xTX = SP(192); return; }
@@ -152,14 +154,14 @@ static void mugetsuUpdate(void) {
             const u8 v = 32 + (bo.f >> 8); oFire(BST_PELLET, G_RING, xA, v, 0, 16, 0); add(&tp, X, Y, REG); oFire(BST_16, G_RING, -xA * 2, v + 16, 76, 4, 0); add(&tp, X, Y, REG);
             xA += (bo.f & 1023) >= 512 ? -3 : 3;
         }
-        if (bo.f >= 3000) xRain();
+        if (bo.f >= 3000) xRain(X, Y);
         if (xHit() || bo.f >= 4000) { boom(PX(bo.x) - 18, PX(bo.y) - 18); boom(PX(bo.x) + 18, PX(bo.y) + 18); if (bo.hp < 0) bo.hp = 0; bossEnd(); }
         return; }
     default: bo.f++; if (bo.f < 96) bossDying(); else if (over) bo.f = 95; else xSisters();      // la partie continue : dialogue, puis l'autre soeur
     }
 }
 // ------------------------------------------------------------------ Gengetsu
-static u8 gAmp, gA, gOff; static s16 gCol[16];  // ondulation : amplitude et angle ; colonnes de boulettes
+static u8 gAmp, gA, gOff;  // ondulation : amplitude et angle ; colonnes de boulettes
 static struct { u8 on, r, i; s16 f, x, y; } gl;  // gros laser : 1 trait, 2 grandit, 3 plein, 4 se referme
 static StageData sx;                            // le niveau, avec le second fond de combat
 static void gengetsuStart(void) {
@@ -193,12 +195,12 @@ static u8 gPrep(void) {                         // 0 rien, 1 concentration, 2 pr
 static void gFire(void) {
     xORG(-13, -48); const u8 m = (bossPhase - 2) * 2 + bo.mode;
     if (m == 7 && bo.f == 1) { const bool r = random() & 1; for (u16 i = 0; i < 16; i++) gCol[i] = SP(24) * i + (r ? SP(6) + (s16)(random() % SP(12)) : SP(12)); }
-    const u8 r = gPrep(); if (r == 4) { xEnd(); return; }
+    const u8 r = gPrep(); if (r == 4) { xEnd(); return; } if (r == 2 || (m == 4 && !r)) xRn = 0;
     switch (m) {
     case 0: if (r == 2) { oFire(BST_CLOUDB, G_RING, rnd(), 70, 62, 90, 0); add(&tp, X, Y, REG); se(SE_PULSE); } break;
     case 1:                                     // deux eventails symetriques qui balaient
         if (r == 2) xA = aim(T106(X), T106(Y)) - 0x40;
-        else if (r == 3 && !(stageT & 1)) { oFire(BST_PELLET, G_SPREAD, xA, 8 + (rnd() & 63), 0, 5 + (random() & 3), 8); add(&tp, X, Y, REG); tp.angle = 0x80 - xA; add(&tp, X, Y, REG); xA += 7; se(SE_PULSE); }
+        else if (r == 3 && !(stageT & 1)) { oFire(BST_PELLET, xRn ? G_RING : G_SPREAD, xA, 8 + (rnd() & 63), 0, 5 + (random() & 3), 8); add(&tp, X, Y, REG); tp.angle = 0x80 - xA; add(&tp, X, Y, REG); xA += 7; se(SE_PULSE); }
         break;
     case 2:                                     // croix qui rebondissent quatre fois, anneaux de traits
         if (r == 3 && (stageT & 1)) {
@@ -207,21 +209,22 @@ static void gFire(void) {
         }
         break;
     case 3:
+        if (r == 2) for (u16 i = 0; i < ny; i++) if (yg[i].turn == 8) yg[i].a = 1;      // limite de rebonds commune, ramenee a un : les croix encore en vol n'en ont plus qu'un
         if (r == 3 && (stageT & 1)) { const s16 x = xRndX(), y = xRndY(26); const u8 v = 16 + (rnd() & 63); xTurn(x, y, 0x80, v, -0x40, 58, 1); xTurn(x, y, 0, v, 0x40, 58, 1); se(SE_PULSE); }
         if (r == 3 && !(stageT & 3)) { oFire(BST_PELLET, G_RING_A, 0, 64, 0, 16, 0); gatherAdd(SP(32) + random() % SP(320), Y, SP(64), 8, 2, 14, &tp); }
         break;
     case 4:                                     // eventails vises de plus en plus larges, puis files
         if (!r) { xN = 2; xD = 0x10; }
-        else if (r == 1 && (bo.f & 15) == 8) { for (u16 i = 0; i < 4; i++) { oFire(BST_CLOUDF, G_SPREAD_A, 0, 16 + i * 20, 62, xN, xD); add(&tp, X, Y, SPE | FIXV); } se(SE_BLAST); xN += 2; xD -= 2; }
-        else if (r == 3 && !(bo.f & 3)) { oFire(BST_CLOUDF, G_STACK_A, 0, 32, 57, 8, 10); add(&tp, X, Y, REG); se(SE_BLAST); }
+        else if (r == 1 && (bo.f & 15) == 8) { for (u16 i = 0; i < 4; i++) { if (xRn) oFire(BST_CLOUDF, G_RING, xRa, 16 + i * 20, 76, 32, 0); else oFire(BST_CLOUDF, G_SPREAD_A, 0, 16 + i * 20, 62, xN, xD); add(&tp, X, Y, SPE | FIXV); } se(SE_BLAST); xN += 2; xD -= 2; }
+        else if (r == 3 && !(bo.f & 3)) { if (xRn) oFire(BST_CLOUDF, G_RING, xRa, 0x70, 76, 32, 0); else oFire(BST_CLOUDF, G_STACK_A, 0, 32, 57, 8, 10); add(&tp, X, Y, REG); se(SE_BLAST); }
         break;
     case 5:
-        if (r == 2) { xA = aim(T106(X), T106(Y)); xN = 1; }
-        else if (r == 3 && !(stageT & 3)) { oFire(BST_PELLET, G_SPREAD, xA, 80, 0, xN++, 6); add(&tp, X, Y, REG); se(SE_PULSE); }
+        if (r == 2) { xA = aim(T106(X), T106(Y)); xN = 1; xC = G_SPREAD; xD = 80; }
+        else if (r == 3 && !(stageT & 3)) { if (xRn) { xRn = 0; xA = xRa; xN = 32; xC = G_RING; xD = 0x70; } oFire(BST_PELLET, xC, xA, xD, 0, xN++, 6); add(&tp, X, Y, REG); se(SE_PULSE); }
         break;
     case 6:
-        if (r == 2) xA = 0;
-        else if (r == 3 && !(stageT & 1)) { oFire(BST_16, G_SPREAD, xA, 90, 76, 5, 0x0B); add(&tp, X, Y, REG); tp.angle = 0x80 - xA; add(&tp, X, Y, REG); xA = 0x78 - tp.angle; se(SE_KILL); }
+        if (r == 2) { xA = 0; xC = G_SPREAD; }
+        else if (r == 3 && !(stageT & 1)) { if (xRn) { xRn = 0; xA = xRa; xC = G_RING; } oFire(BST_16, xC, xA, xC == G_RING ? 0x70 : 90, 76, xC == G_RING ? 32 : 5, 0x0B); add(&tp, X, Y, REG); tp.angle = 0x80 - xA; add(&tp, X, Y, REG); xA = 0x78 - tp.angle; se(SE_KILL); }
         break;
     default:                                    // colonnes de boulettes, files tournantes et gros laser
         if (r == 1) { oFire(BST_16, G_SPREAD, 0xC0, 0x7F, 52, 5, 0x18); tuneT(&tp); add(&tp, X, Y, REG); se(SE_KILL); xA = aim(T106(X), T106(Y)) - 0x30; }
@@ -259,7 +262,7 @@ static void gengetsuUpdate(void) {
             if (bo.f == 1) xTX = bo.seen & 1 ? clamp((s16)(px * 192 / 7), SP(32), SP(352)) : SP(64) + (s16)(random() % SP(256));
             if (gMove()) { if (bossPhase == 2) bo.seen++; bo.mode = bo.seen & 1; if (bossPhase > 2) bo.seen++; bo.f = 0; }
         }
-        if (bo.seen >= 18 && bo.mode != 255) xRain();
+        if (bo.seen >= 18 && bo.mode != 255) { if (bossPhase == 5 && bo.mode == 1 && bo.f > 80 && bo.f < 144) xRain(gCol[15], 0); else xRain(bo.x - SP(13), bo.y - SP(48)); }
         if (bo.seen >= 22) gNext(TRUE); else if (gAmp) bo.f++; else if (xHit()) gNext(FALSE);
         return;
     case 6: bo.f++; if (gHome()) { bossPhase = 7; bo.f = 32; } return;

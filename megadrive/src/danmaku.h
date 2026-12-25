@@ -25,19 +25,26 @@ static void tuneT(Tmpl* t) {                     // bullet_template_tune
 }
 static u16 tCount(const Tmpl* t) { return t->group == G_SINGLE || t->group == G_SINGLE_A || t->group == G_FRND || t->group >= G_FORCE ? 1 : t->count ? t->count : 1; }
 static void gatherAdd(s16 X, s16 Y, u16 r, u8 n, s8 da, u8 col, const Tmpl* t);
+static bool touch;                              // contact avec un ennemi, un laser ou un tir naissant
+static bool onPlayer(s16 x, s16 y) {            // un tir qui part a moins de 4 pixels PC-98 du joueur le touche, et rien n'apparait
+    if ((u16)(x - FX(px + 4) + 149) >= 299 || (u16)(y - FX(py + 4) + 149) >= 299) return FALSE;
+    touch = TRUE; return TRUE;
+}
+// n directions exactes, reste de 256 / n reparti comme dans l'original ; a : angle de chaque tir
+#define RINGN(n, a, shoot) { const u16 st_ = 256 / (n), re_ = 256 - st_ * (n), c_ = (n); u16 ac_ = 0; for (u16 k_ = c_; k_--;) { shoot; (a) += st_; if ((ac_ += re_) >= c_) { ac_ -= c_; (a)++; } } }
 static void add(const Tmpl* t, s16 X, s16 Y, u8 mode) {      // X, Y : unites PC-98, sans ox, oy
     if (t->spawn == BST_GATHER) { gatherAdd(X, Y, SP(64), 8, 2, 9, t); return; }
     if (clearT) { if (clearT > 17) score += mulu(tCount(t), 100); return; }      // tirees pendant un effacement : 100 points chacune
-    s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x >= FX(232) || (u16)y >= FX(232)) return;
+    s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x >= FX(232) || (u16)y >= FX(232) || onPlayer(x, y)) return;
     u16 v = mode & FIXV ? t->speed : tune(t->speed), n = tCount(t); u8 g = t->group, a = t->angle; const u16 kind = t->spawn == BST_PELLET ? pellet : kindOf(t->pat);
     bool dec = !(mode & SPE) && v < 64 && g != G_STACK && g != G_STACK_A; decN = 0;
     if (t->spawn == BST_CLOUDF || t->spawn == BST_CLOUDB) fogOpen(x, y, t->spawn == BST_CLOUDB ? 3 : 2, kind);
     if (g == G_SINGLE_A || g == G_CONE || g == G_RING_A || g == G_SPREAD_A || g == G_STACK_A || g == G_FORCE_A) a += aim(x - FX(4), y - FX(4));
     switch (g) {
-    case G_RND: case G_RNDV: while (n--) addBullet(x, y, a + rnd(), v + (g == G_RNDV ? rnd() & 31 : 0), kind, dec); break;
+    case G_RND: case G_RNDV: while (n--) addBullet(x, y, a + rnd(), v + (g == G_RNDV && !dec ? rnd() & 31 : 0), kind, dec); break;      // vitesse au hasard perdue si elles ralentissent, comme dans l'original
     case G_FRND: addBullet(x, y, a + rnd(), v, kind, dec); break;
     case G_CONE: while (n--) addBullet(x, y, a - 16 + (rnd() & 31), v, kind, dec); break;
-    case G_RING: case G_RING_A: { u16 q = 0, step = 65536UL / n; for (; n--; q += step) addBullet(x, y, a + (q >> 8), v, kind, dec); break; }
+    case G_RING: case G_RING_A: RINGN(n, a, addBullet(x, y, a, v, kind, dec)) break;
     case G_SPREAD: case G_SPREAD_A: {           // nombre pair : symetrique autour de l'axe
         if (fogG && mulu(n, t->delta) <= 64) fogDir(a, v);
         u8 q = n & 1 ? 0 : t->delta >> 1; if (n & 1) { addBullet(x, y, a, v, kind, dec); n--; q = t->delta; }

@@ -29,8 +29,8 @@ static void pnDraw(void) {
         for (u16 i = 0; i < p->n; i++, c++, m++) if ((u16)c < 28 && !*m) *m = at + T_NUM + p->d[i];
     }
 }
-static void bonusUnits(u16 n, u16 unit, s16 X, s16 Y) {        // n nombres jaunes autour du boss
-    PTS(mulu(n, unit)); if (n > 40) n = 40;
+static void bonusUnits(u16 n, u16 unit, s16 X, s16 Y) {        // n nombres jaunes autour du boss ; le total deborde sur 16 bits, comme l'original
+    PTS((u16)mulu(n, unit)); if (n > 40) n = 40;
     while (n--) { s16 x = X - SP(64) + (random() & 2047); points10(clamp(x, 0, SP(384)), Y - SP(64) + (random() & 2047), unit, TRUE); }
 }
 // ------------------------------------------------------------------ objets
@@ -39,7 +39,7 @@ static void drop(s16 X, s16 Y, u8 type) {
 }
 static u8 dropN;                                // tire au hasard au debut de chaque niveau
 static void dropNext(s16 X, s16 Y) {            // un ennemi sur deux, selon la table ENEMY_DROPS 
-    static const u8 tab[8] = {0xB2, 0x8E, 0x5A, 0x70, 0xB2, 0x8E, 0x5A, 0x70};     // bit a 1 = puissance
+    static const u8 tab[8] = {0xB2, 0x8E, 0x4D, 0x70, 0xB2, 0x8E, 0x4D, 0x70};     // bit a 1 = puissance
     if (++dropN & 1) return;
     u8 k = (dropN >> 1) & 63; drop(X, Y, k == 63 ? I_BIGPOWER : (k & 15) == 15 ? I_DREAM : (tab[k >> 3] << (k & 7)) & 0x80 ? I_POWER : I_POINT);      // une place sur seize : reve
 }
@@ -51,13 +51,13 @@ static void missDrops(void) {                   // cinq objets projetes a la mor
 static void clearSoon(void) { if (clearT < 20) clearT = 20; }
 static void wipe(u16 units) { decN = 0; if (units) decStart(); PTS(mulu(NBUL, units)); ctx.count = 0; ny = 0; fogClear();  }
 static void clearBullets(void) { wipe(100); clearSoon(); }      // chaque boulette vaut 1000
-static void zap(bool pts) {                     // boss vaincu : valeur croissante par boulette, 12800 au plus ; Extra : une boulette sur quatre devient un point
-    fogFlush(); u16 v = 1, st1 = 1, n = 0; u32 sum = 0;
+static void zap(bool pts) {                     // boss vaincu : valeur croissante par boulette, 10000 au plus en Easy, 20000 dans l'Extra, 16000 sinon ; Extra : une boulette sur quatre devient un point
+    fogFlush(); const u16 mx = stageN == EXTRA ? 2000 : rank ? 1600 : 1000; u16 v = 1, st1 = 1, n = 0; u32 sum = 0;
     for (u16 l = 0; l < 2; l++) { const Bullet* b = l ? young : bullets; for (u16 c = l ? ny : ctx.count; c--; b++, n++) {
         sum += v; if (n < 48 || (pts && !(n & 3))) { s16 X = mul16(b->x >> 6, 7022) >> 8, Y = mul16(b->y >> 6, 7022) >> 8; if (n < 48) points10(X, Y, v, FALSE); if (pts && !(n & 3)) drop(X, Y, I_POINT); }
-        v += st1; st1 += 3; { u16 mx = 1280; if (v > mx) v = mx; } if (st1 > 2000) st1 = 2000; } }
+        v += st1; st1 += 3; if (v > mx) v = mx; if (st1 > 2000) st1 = 2000; } }
     if (sum) { PTS(sum); popup("Bonus", sum * 10); }
-    wipe(0); if (clearT < 4) clearT = 4;
+    wipe(0); if (clearT < 16) clearT = 16;
 }
 static const u16 dreamV[8] = {0, 100, 200, 400, 600, 800, 1000, 1280};      // DREAM_SCORE_PER_ITEMS : valeur ajoutee a chaque point ramasse
 static void extend(void) { if (lives < 98) lives++; popup("Extend!!", 0); se(SE_EXTEND); }

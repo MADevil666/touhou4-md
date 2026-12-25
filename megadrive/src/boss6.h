@@ -110,7 +110,7 @@ static void y6M(u16 f, bool two) {              // charge devant elle (et devant
     if (g == 0 || g == 2 || g == 4) { const u8 c = g ? 8 : 9; y6Two(bo.x, y, 8, 2, c); y6Two(bo.x, y, 8, -2, c); if (two) { y6Two(cX, y, 8, 2, c); y6Two(cX, y, 8, -2, c); } }
     if (g == 16) { circAdd(bo.x, y, FALSE, 3); if (two) circAdd(cX, y, FALSE, 3); }
 }
-static void y6B0(u16 f) { if (f == 16) se(SE_CHARGE); if (f == 16 || f == 18 || f == 20) y6Two(bo.x, bo.y, 16, 2, f == 16 ? 7 : 6); if (f == 32) circAdd(bo.x, bo.y, FALSE, 3); }
+static void y6B0(u16 f) { if (f == 16) se(SE_CHARGE); if (f == 16 || f == 18 || f == 20) { y6Two(bo.x, bo.y, 16, 2, f == 16 ? 7 : 6); y6Two(bo.x, bo.y, 16, -2, f == 16 ? 7 : 6); } if (f == 32) circAdd(bo.x, bo.y, FALSE, 3); }
 #define Y6E() { bo.mode = 255; bo.f = 0; }
 static void y6Exit(void) { if (y6F == Y_CLOSED) yOpen(); else if (y6F == Y_OPEN) Y6E() else ySpin(); }
 static void y6Ready(void) { if (y6F == Y_OPEN) yClose(); else if (y6F == Y_CLOSED) yFront(); }
@@ -123,7 +123,7 @@ static void scUpdate(void) {
     const u8 t = sc.t;
     if (t < 8) sc.ring -= 8; else if (t < 16) { sc.col = 9; sc.ring -= 2; }
     else if (t < 160) {
-        if (t & 1) { sc.ring++; sc.col = 15; } else { sc.ring--; sc.col = 9; } if (t <= 104) sc.r--;
+        if ((t & 31) < 16) sc.ring++; else sc.ring--; sc.col = stageT & 1 ? 15 : 9; if (t <= 104) sc.r--;
         if (!(t & 15)) {
             s8 d = -0x40; if (!(t & 31)) { oFire(BST_16, G_RING_A, 0, 16, 60, 32, 0); tuneT(&tp); add(&tp, bo.x, bo.y + SP(32), REG); d = 0x40; }
             u8 a = divu(stageT, 5); const s16 X = (mul16(sc.x, 7022) >> 8), Y = (mul16(sc.y, 7022) >> 8);
@@ -145,8 +145,8 @@ static void ccUpdate(void) {
         vel(&vx, &vy, cc[i].a, 32); cc[i].x += vx; cc[i].y += vy;
         if ((u16)(cc[i].x + SP(16)) >= SP(416) || (u16)(cc[i].y + SP(16)) >= SP(400)) { cc[i].on = 0; continue; }
         const s16 x = PX(cc[i].x), y = PX(cc[i].y), dx = x - px, dy = y - py; if (dx > -7 && dx < 7 && dy > -7 && dy < 7) touch = TRUE;
-        const u16 d = hitZako(x, y, 7 + (shotHalf ? 4 : 0)) + bomb + beamHit(x, y, 9, 7); cc[i].hurt = d != 0; if (d) { se(SE_HIT); cc[i].hp -= d; }
-        if (cc[i].hp <= 0) { se(SE_KILL); PTS(300); for (u16 k = 0; k < 6; k++) spark(FX(x), FX(y), rnd(), 1); drop(cc[i].x, cc[i].y, I_BIGPOWER); cc[i].on = 2; cc[i].age = 0; }
+        const u16 d = hitShots(x, y, 7, 7) + bomb + beamHit(x, y, 7, 7); cc[i].hurt = d != 0; if (d) { se(SE_HIT); PTS(d); cc[i].hp -= d; }
+        if (cc[i].hp <= 0) { se(SE_KILL); PTS(3000); for (u16 k = 0; k < 6; k++) spark(FX(x), FX(y), rnd(), 1); drop(cc[i].x, cc[i].y, I_BIGPOWER); cc[i].on = 2; cc[i].age = 0; }
     }
 }
 // ------------------------------------------------------------------ motifs
@@ -178,7 +178,7 @@ static void y6P5(u16 f) {
     if (f == 1) { yvx = SP(2); yA = 0; }
     bo.x += yvx; if (bo.x <= SP(48) || bo.x >= SP(336)) yvx = -yvx; bo.y = SP(80) + ((sin_tab[yA] * 3)); yA += 2;
     if (stageT & 15) return;
-    if (bossPhase == 6) { oFire(BST_16, G_RING, rnd(), 30, 60, 16, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); oFire(BST_CLOUDF, G_RING, tp.angle, 34, 57, (f & 15) + 2, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); }
+    if (bossPhase == 6) { oFire(BST_16, G_RING, rnd(), 30, 60, 16, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); oFire(BST_CLOUDF, G_RING, tp.angle, 34, 57, ((f - 1) >> 4) + 2, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); }
     else { oFire(BST_CLOUDF, G_STACK_A, 0, 32, 76, 7, 0x0A); tuneT(&tp); add(&tp, bo.x, bo.y, FIXV); se(SE_BLAST); oFire(BST_PELLET, G_RNDV, 0, 24, 0, 4, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); }
 }
 static u8 yV; static u8 yE;
@@ -193,11 +193,11 @@ static void y6P7(u16 f) {                       // eventails de plus en plus lar
     y6M(f, TRUE); if (f < 64) { y6Ready(); yE = 2; return; }
     if (f > 128) { y6Exit(); return; }
     bo.pat = YP(140); if (stageT & 3) return;
-    oFire(BST_16, G_SPREAD, 0x40 - yE + rnd() % (yE * 2), 12 + (rnd() & 31), 78, 5, 0x10); add(&tp, bo.x, bo.y + SP(32), REG); tp.angle = 0x40 - yE + rnd() % (yE * 2); add(&tp, cX, bo.y + SP(32), REG); se(SE_PULSE); yE += 6;
+    oFire(BST_16, G_SPREAD, 0x40 - yE + rnd() % (yE * 2), 12 + (rnd() & 31), 92, 5, 0x10); add(&tp, bo.x, bo.y + SP(32), REG); tp.angle = 0x40 - yE + rnd() % (yE * 2); add(&tp, cX, bo.y + SP(32), REG); se(SE_PULSE); yE += 6;
 }
 static void y6P8(u16 f) {
     y6M(f, TRUE); if (f < 64) { y6Ready(); return; }
-    if (f >= 192) { y6Exit(); return; }
+    if (f > 192) { y6Exit(); return; }
     bo.pat = YP(140); if (stageT & 15) return;
     const bool w = !(stageT & 31); oFire(BST_16, w ? G_SPREAD : G_SPREAD_A, w ? 0x40 : 0, 40, 76, w ? 10 : 7, 0x0E); add(&tp, bo.x, bo.y + SP(32), REG); add(&tp, cX, bo.y + SP(32), REG); se(SE_KILL);
 }
@@ -212,8 +212,8 @@ static void y6P9(u16 f) {
 }
 static void y6P10(u16 f, bool cross) {
     if (f <= 48) { if (y6F != Y_SHIELD) yShield(); }
-    else { y6Spin(); if (!(stageT & 7)) { se(SE_KILL); if (cross) { ccAdd(); ccAdd(); } else { yA += 2; oFire(BST_16, G_RING, yA, 48, 76, (f >> 2) + 4, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); } } }
-    y6B0(f); if (f >= 144) Y6E();
+    else { y6Spin(); if (!(stageT & 7)) { se(SE_KILL); if (cross) { ccAdd(); ccAdd(); } else { oFire(BST_16, G_RING, tp.angle + 2, 48, 76, (f >> 2) + 4, 0); tuneT(&tp); add(&tp, bo.x, bo.y, REG); } } }
+    if (!cross) y6B0(f); if (f >= 144) Y6E();
 }
 static void y6P12(void) {                       // tout a la fin : anneaux croises, de plus en plus vite
     const u16 f = bo.f, v = f & 31; static s8 da = 2; static u8 sp; y6Spin(); if (v & 3) return;
@@ -223,7 +223,7 @@ static void y6P12(void) {                       // tout a la fin : anneaux crois
 static void y6Next(s16 end) { clearBullets(); se(SE_BLAST); bossPhase++; bo.f = bo.seen = bo.mode = 0; bo.hp = bo.hpEnd; bo.hpEnd = end; y6An = 0; bo.pat = 0; y6F = Y_OPEN; }
 static bool y6Hit(void) {                       // touche, sauf disparue ; le double partage ses points de vie ; vrai : seuil atteint
     if (bo.pat == YNONE) { bo.hurt = 0; return FALSE; }
-    hurtBoss(&bo, TRUE); if (y6Cl == 2) { const u16 d = hitShots(PX(cX), PX(cY), hitRx, hitRy) + beamHit(PX(cX), PX(cY), hitRx, hitRy); if (d) { bo.hurt = 1; bo.hp -= d; se(SE_HIT); } }
+    hurtBoss(&bo, TRUE); if (y6Cl == 2) { const u16 d = hitShots(PX(cX), PX(cY), hitRx, hitRy) + bombHits() + beamHit(PX(cX), PX(cY), hitRx, hitRy); if (d) { PTS(d); bo.hurt = 1; bo.hp -= d; se(SE_HIT); } }
     return bo.hp <= bo.hpEnd;
 }
 static bool y6Dead(bool to, s16 end) { if (!y6Hit() && !to) return FALSE; phaseWon(bo.hp > bo.hpEnd, 20); y6Next(end); return TRUE; }
@@ -245,7 +245,7 @@ static void yuuka6Update(void) {
     case 4: {
         bool to = FALSE; if (!bo.mode) y6P4(f); else if (y6Tele(1)) { bo.mode = 0; to = bo.seen >= 10; }
         if (bo.mode == 255) { bo.hurt = 0; return; }
-        if (y6Dead(to, 5400)) { y6Au = 1; sc.on = 0; } return; }
+        if (y6Dead(to, 5400)) y6Au = 1; return; }
     case 5: case 9: bo.hurt = 0; if (yVan()) { bossPhase++; bo.f = 0; } return;
     case 6: case 10: bo.pat = YNONE; y6P5(f); if (f >= 320 && !(yA & 127)) { bo.y = SP(80); phaseWon(TRUE, 0); clearBullets(); bossPhase++; bo.f = 0; y6An = 0; y6F = Y_VAN; } return;
     case 7: case 11: y6Hit(); if (y6Centre()) { bossPhase++; bo.f = bo.seen = 0; bo.mode = 255; y6An = 0; y6F = Y_CLOSED; y6Cl = 1; y6Last = 255; } return;
@@ -253,15 +253,15 @@ static void yuuka6Update(void) {
         bool to = FALSE;
         if (bo.mode == 0) y6P6(f); else if (bo.mode == 1) y6P7(f); else if (bo.mode == 2) y6P8(f);
         else { if (y6Tele(2)) { do bo.mode = random() % 3; while (bo.mode == y6Last); y6Last = bo.mode; to = bo.seen >= 10; } if (!to) { bo.hurt = 0; return; } }
-        const bool b = bossPhase == 8; if (y6Dead(to, b ? 3400 : 1200)) { y6Cl = 0; y6Au = b; las[0].on = las[1].on = 0; } return; }
+        const bool b = bossPhase == 8; if (y6Dead(to, b ? 3400 : 1200)) { y6Cl = 0; y6Au = b; } return; }
     case 13: hurtBoss(&bo, FALSE); if (y6Centre()) { bossPhase = 14; bo.f = bo.seen = bo.mode = 0; y6An = 0; y6F = Y_CLOSED; } return;
     case 14:
         if (bo.mode == 0) y6P9(f); else if (bo.mode < 3) y6P10(f, bo.mode == 2); else { bo.f = 0; bo.mode = ++bo.seen % 3; }
         if (y6Dead(bo.seen >= 18, 0)) bo.pat = YP(146); return;
-    case 15: hurtBoss(&bo, TRUE); if (bo.hp < 1) bo.hp = 1; if (f >= 128) { bossPhase = 16; yA2 = 0; } return;
+    case 15: hurtBoss(&bo, TRUE); if (f >= 128) { bossPhase = 16; yA2 = 0; } return;
     case 16: y6P12(); hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 2500) { bossEnd(); bo.pat = YP(146); } return;
     default:
-        if (f == 32) { chkOn = 0; clearBullets(); } bossDying();
+        if (f == 32) chkOn = 0; bossDying();
         if (f == 32) { for (u16 r = 0; r < 32; r++) for (u16 i = 0; i < 32; i++) wipeMap[r][i] = 1; DMA_queueDma(DMA_VRAM, wipeMap, VR_B, 1024, 2); }      // comme l'original : fond noir, il ne reste que les formes
     }
 }

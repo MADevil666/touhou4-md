@@ -9,8 +9,8 @@ The whole game is here: six stages, the Extra stage, Reimu and Marisa with two s
 endings, the 22-tune music room, the title screen demos and **five languages** (English, French, Spanish, Brazilian Portuguese, Japanese).
 
 The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest)
-and on [itch.io](https://madevil666.itch.io/touhou-4). It has been tested
-in the BizHawk emulator, at 60 Hz; not yet on a real console.
+and on [itch.io](https://madevil666.itch.io/touhou-4). Version 1.1 has been
+tested in the BizHawk emulator, at 60 Hz, and partly played on a real Wondermega. 50 Hz has not been tested.
 
 **[Illustrated guide](https://claude.ai/artifact/PoT7LByNV59UkPAMQwYE6i)**: the game, how to play, languages, charts, how the port works, and what had to be adapted
 (also [in French](https://claude.ai/artifact/XJpaA5SMYH1c4nsBCeQXUW)).
@@ -19,6 +19,11 @@ This repository contains **only the port's tools and source code**, plus its Fre
 file, graphics or music from the original game. To build it, you need the original game and to regenerate the data (see below).
 
 See also the port of the fifth game: [touhou5-md](https://github.com/MADevil666/touhou5-md), whose engine this one is based on.
+
+## New in 1.1
+
+Bullet patterns and rules were checked again against ReC98 and corrected: patterns of almost every boss, damage of the player's shots, grazing, scoring,
+rising difficulty. Slowdown is a little higher in exchange: over whole stages, 1.7% of frames dropped on Normal (1.0% in v1.0) and 2.3% on Lunatic (1.4%).
 
 ## Credits
 
@@ -70,8 +75,8 @@ Le jeu est complet : six niveaux, le niveau Extra, Reimu et Marisa avec deux typ
 fins, la salle de musique et ses 22 morceaux, les démos de l'écran-titre et **cinq langues** (anglais, français, espagnol, portugais du Brésil, japonais).
 
 La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest) du dépôt
-et sur [itch.io](https://madevil666.itch.io/touhou-4). Elle a été testée dans
-l'émulateur BizHawk, en 60 Hz ; pas encore sur une vraie console.
+et sur [itch.io](https://madevil666.itch.io/touhou-4). La version 1.1 a été testée
+dans l'émulateur BizHawk, en 60 Hz, et jouée en partie sur une vraie Wondermega. Le 50 Hz n'a pas été essayé.
 
 **[Guide illustré](https://claude.ai/artifact/XJpaA5SMYH1c4nsBCeQXUW)** : le jeu, comment jouer, les langues, des graphiques, le fonctionnement du portage et ce qu'il a fallu adapter
 (aussi [en anglais](https://claude.ai/artifact/PoT7LByNV59UkPAMQwYE6i)).
@@ -80,6 +85,11 @@ Ce dépôt contient **seulement les outils et le code source du portage**, avec 
 fichier, graphisme ni musique du jeu d'origine. Pour compiler, il faut le jeu d'origine et régénérer les données (voir plus bas).
 
 Voir aussi le portage du cinquième jeu : [touhou5-md](https://github.com/MADevil666/touhou5-md), dont le moteur a servi de base à celui-ci.
+
+## Nouveau dans la 1.1
+
+Les motifs de tirs et les règles ont été relus face à ReC98 et corrigés : motifs de presque tous les boss, dégâts des tirs du joueur, frôlement, points,
+montée de la difficulté. En échange, le jeu ralentit un peu plus : sur les niveaux entiers, 1,7 % d'images perdues en Normal (1,0 % en v1.0) et 2,3 % en Lunatic (1,4 %).
 
 ## Crédits
 

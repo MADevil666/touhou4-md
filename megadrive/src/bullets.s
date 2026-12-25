@@ -11,11 +11,14 @@
     .align 2
     .equ LIM,    232*64
     .equ NEAR,   40*64
-    .equ GRAZE,  24*64
-    .equ GRZOFF, (NEAR-GRAZE)/2
+    .equ GRZW,   1344               // zone de frolement de l'original : 16 pixels PC-98 a gauche, 20 a droite, 22 en haut et en bas
+    .equ GRZH,   1642
+    .equ GRZX,   683
+    .equ GRZY,   459
     .equ C_NEAR, 32
     .equ HIT,    300
-    .equ HITOFF, (GRAZE-HIT)/2
+    .equ HITX,   447
+    .equ HITY,   671
     .equ C_COUNT,4
     .equ C_PY,   8
     .equ C_HIT,  10
@@ -29,6 +32,7 @@
     .equ C_DLIM, 38
     .equ C_DTAB, 40
     .equ C_DUSE, 84
+    .equ C_INV,  128
 
     .globl bullets_run
 bullets_run:                        // utilise la variable globale ctx
@@ -327,21 +331,25 @@ bullets_run:                        // utilise la variable globale ctx
     cmp.w   #NEAR,%d3
     bcc     .Lfar1
     move.w  %d4,ctx+C_NEAR          // alerte (valeur non nulle)
-    sub.w   #GRZOFF,%d2
-    cmp.w   #GRAZE,%d2
-    bcc     .Lfar1
-    sub.w   #GRZOFF,%d3
-    cmp.w   #GRAZE,%d3
-    bcc     .Lfar1
-    sub.w   #HITOFF,%d2
-    cmp.w   #HIT,%d2
-    bcc.s   1f
-    sub.w   #HITOFF,%d3
-    cmp.w   #HIT,%d3
-    bcc.s   1f
-    addq.w  #1,ctx+C_HIT
-1:  bset    #0,-3(%a0)
+    tst.w   ctx+C_INV
     bne     .Lfar1
+    sub.w   #GRZX,%d2
+    cmp.w   #GRZW,%d2
+    bcc     .Lfar1
+    sub.w   #GRZY,%d3
+    cmp.w   #GRZH,%d3
+    bcc     .Lfar1
+    bset    #0,-3(%a0)
+    beq.s   1f                      // d'abord frolee ; elle ne peut toucher qu'ensuite
+    sub.w   #HITX,%d2
+    cmp.w   #HIT,%d2
+    bcc     .Lfar1
+    sub.w   #HITY,%d3
+    cmp.w   #HIT,%d3
+    bcc     .Lfar1
+    addq.w  #1,ctx+C_HIT
+    bra     .Lfar1
+1:
     addq.w  #1,ctx+C_GRZ
     bra     .Lfar1
 
@@ -511,21 +519,25 @@ bullets_run:                        // utilise la variable globale ctx
     cmp.w   #NEAR,%d3
     bcc     .Lfar2
     move.w  %d4,ctx+C_NEAR          // alerte (valeur non nulle)
-    sub.w   #GRZOFF,%d2
-    cmp.w   #GRAZE,%d2
-    bcc     .Lfar2
-    sub.w   #GRZOFF,%d3
-    cmp.w   #GRAZE,%d3
-    bcc     .Lfar2
-    sub.w   #HITOFF,%d2
-    cmp.w   #HIT,%d2
-    bcc.s   1f
-    sub.w   #HITOFF,%d3
-    cmp.w   #HIT,%d3
-    bcc.s   1f
-    addq.w  #1,ctx+C_HIT
-1:  bset    #0,-3(%a0)
+    tst.w   ctx+C_INV
     bne     .Lfar2
+    sub.w   #GRZX,%d2
+    cmp.w   #GRZW,%d2
+    bcc     .Lfar2
+    sub.w   #GRZY,%d3
+    cmp.w   #GRZH,%d3
+    bcc     .Lfar2
+    bset    #0,-3(%a0)
+    beq.s   1f                      // d'abord frolee ; elle ne peut toucher qu'ensuite
+    sub.w   #HITX,%d2
+    cmp.w   #HIT,%d2
+    bcc     .Lfar2
+    sub.w   #HITY,%d3
+    cmp.w   #HIT,%d3
+    bcc     .Lfar2
+    addq.w  #1,ctx+C_HIT
+    bra     .Lfar2
+1:
     addq.w  #1,ctx+C_GRZ
     bra     .Lfar2
 

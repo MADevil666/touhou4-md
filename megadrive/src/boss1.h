@@ -22,7 +22,7 @@ static void mid1Update(void) {
     }
     bo.y += 2; bo.pat = 7 + (stageT >> 3) % 5; bool left = scSpeed > 2 || scEnd;      // le defilement repart : elle disparait
     if (!left) {
-        if (f == 1) mA = 0;
+        if (f == 1) mA = 1;
         if (bo.y < SP(256) && !(f & 7)) {
             tp = (Tmpl){BST_16, G_SINGLE, mA, 32, 76, 0, 0, 0, 0}; tuneT(&tp);
             tp.angle = mA; add(&tp, bo.x, bo.y - SP(1), SPE); tp.angle = 0x80 - mA; add(&tp, bo.x, bo.y - SP(1), SPE); mA += 0x0C;
@@ -36,9 +36,9 @@ static u8 oA, oV; static s8 oD;
 static void orangeStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_ORANGE; bo.x = SP(192); bo.y = SP(40); bo.hp = bo.hpMax = 3050; bo.hpEnd = 1950; bossPhase = 0; }
 static void oFire(u8 spawn, u8 g, u8 a, u8 v, u8 pat, u8 n, u8 d) { tp = (Tmpl){spawn, g, a, v, pat, n, d, 0, 0}; }
 static bool oPrep(u16 f) {                      // avant chaque motif : trois anneaux, glisse vers un point au hasard, cercle blanc ; vrai a partir de l'image 86
-    if (f == 70 || f == 72 || f == 74) gatherAdd(bo.x, bo.y, f == 70 ? SP(64) : SP(64), 8, 2, 7, NULL);
+    if (f == 70 || f == 72 || f == 74) gatherAdd(bo.x, bo.y, SP(96), 8, 2, 7, NULL);
     if (f < 16) return FALSE;
-    if (f == 16) { bo.vx = ((s16)(random() % SP(320)) + SP(32) - bo.x) >> 6; bo.vy = ((s16)(random() % SP(96)) + SP(64) - bo.y) >> 6; }
+    if (f == 16) { bo.vx = ((s16)(random() % SP(320)) + SP(32) - bo.x) / 64; bo.vy = ((s16)(random() % SP(96)) + SP(64) - bo.y) / 64; }
     if (f < 70) { bo.x += bo.vx; bo.y += bo.vy; } else if (f == 70) circAdd(bo.x, bo.y, FALSE, 3);
     return f >= 86;
 }
@@ -68,7 +68,7 @@ static void oWave(u16 f) {                      // phase 3 : traverse l'ecran en
     tp.spawn = random() & 1 ? BST_CLOUDF : BST_PELLET; tp.angle = rnd(); add(&tp, bo.x + SP(32), bo.y, REG);
 }
 static void oSpiral(u16 f, s16 x, s16 y) {      // phase 4 : une branche de plus toutes les 64 images, puis des boulettes blanches a contresens
-    if (f == 96 || f == 160 || f == 224 || f == 288) gatherAdd(x, y, SP(64), 8, 2, 9, NULL);
+    if (f == 96 || f == 160 || f == 224 || f == 288) gatherAdd(x, y, SP(96), 8, 2, 9, NULL);
     if (f == 112 || f == 160 || f == 240 || f == 304) circAdd(x, y, FALSE, 3);
     if (stageT & 3) return;
     oA -= 7; oFire(BST_PELLET, G_SINGLE, oA, 32, 0, 0, 0); tuneT(&tp); add(&tp, x, y, FIXV);
@@ -86,7 +86,7 @@ static void orangeUpdate(void) {
     case 0:
         if (f == 1) { pal0 = PC(0, 0, 96); bgAlt(); }       // apres le dialogue
         if (f == 192) { bo.pat = 2; se(SE_CHARGE); }
-        if (f > 320 && !(f & 7)) gatherAdd(bo.x + SP(8), bo.y - SP(40), SP(320), 32, 3, 7, NULL);
+        if (f > 320 && !(f & 7)) gatherAdd(bo.x, bo.y, SP(320), 32, 3, 7, NULL);
         if (f >= 352) { bossPhase = 1; bo.f = 0; se(SE_BOMB); wipeInit(); }
         hurtBoss(&bo, FALSE); break;
     case 1:
@@ -104,7 +104,7 @@ static void orangeUpdate(void) {
         break;
     case 4: {
         const s16 x = bo.x + SP(8), y = bo.y - SP(16);
-        if (!bo.mode) { if (f == 96) gatherAdd(x, y, SP(64), 8, 2, 9, NULL); if (f == 112) circAdd(x, y, FALSE, 3); if (f > 128) { bo.f = 0; bo.mode = 1; } oCenter(); } else oSpiral(f, x, y);
+        if (!bo.mode) { if (f == 96) gatherAdd(x, y, SP(96), 8, 2, 9, NULL); if (f == 112) circAdd(x, y, FALSE, 3); if (f > 128) { bo.f = 0; bo.mode = 1; } oCenter(); } else oSpiral(f, x, y);
         hurtBoss(&bo, TRUE); if (f > 600 || bo.hp <= 0) { boom(PX(bo.x) - 16, PX(bo.y)); boom(PX(bo.x) + 16, PX(bo.y)); sparkRing(bo.x, bo.y, 2); bossEnd(); }
         break; }
     default: if (bo.f < 32) oCenter(); bossDying();

@@ -21,6 +21,7 @@ typedef struct {
     u16 dirLim;       // 38     indice de sprite a partir duquel les kunais passent dans le plan A (calcule par bullets_run)
     const u16* dtab[11];                     // 40 cases du plan A par famille (0 : pas chargee)
     struct { u16 on, last; } duse[11];       // 84 famille demandee dans cette image
+    u16 inv;          // 128    joueur invincible : ni frolement ni contact
 } BulletCtx;
 extern BulletCtx ctx;
 void bullets_run(void);

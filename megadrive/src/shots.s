@@ -3,7 +3,7 @@
     .text
     .align 2
     .equ LIM, 232*64
-// void shots_move(Shot* s, Shot** row, u16* count) ; shots_half(..., u32 impair) : un tir sur deux, avec un pas double
+// void shots_move(Shot* s, Shot** row, u16* count)
     .globl shots_move
 shots_move:
     move.l  4(%sp),%a0
@@ -39,58 +39,6 @@ shots_move:
     move.l  (%a1,%d2.w),16(%a0)
     move.l  %a0,(%a1,%d2.w)
     lea     20(%a0),%a0
-2:  cmp.l   %a3,%a0
-    bcs.s   1b
-    move.w  %d6,(%a2)
-    movem.l (%sp)+,%d2-%d6/%a2-%a3
-    rts
-3:  subq.w  #1,%d6                  // sorti ou consomme : le dernier prend la place et reste a traiter
-    lea     -20(%a3),%a3
-    movem.l (%a3),%d0-%d3
-    movem.l %d0-%d3,(%a0)
-    bra.s   2b
-
-    .globl shots_half
-shots_half:
-    move.l  4(%sp),%a0
-    move.l  8(%sp),%a1
-    move.l  12(%sp),%d0
-    movem.l %d2-%d6/%a2-%a3,-(%sp)
-    move.l  %d0,%a2
-    moveq   #0,%d0
-    move.l  %a1,%a3
-    .rept 8
-    move.l  %d0,(%a3)+
-    .endr
-    move.w  (%a2),%d6
-    move.w  %d6,%d0
-    mulu.w  #20,%d0
-    lea     (%a0,%d0.l),%a3         // fin
-    tst.w   46(%sp)
-    beq.s   0f
-    lea     20(%a0),%a0
-0:
-    move.w  #LIM,%d4
-    moveq   #0x1C,%d5
-    bra.s   2f
-1:  movem.w (%a0),%d0-%d3
-    add.w   %d2,%d2
-    add.w   %d3,%d3
-    add.w   %d2,%d0
-    add.w   %d3,%d1
-    cmp.w   %d4,%d0
-    bcc.s   3f
-    cmp.w   %d4,%d1
-    bcc.s   3f
-    movem.w %d0-%d1,(%a0)
-    addq.b  #1,12(%a0)
-    moveq   #0,%d2
-    move.b  2(%a0),%d2
-    lsr.w   #1,%d2
-    and.w   %d5,%d2
-    move.l  (%a1,%d2.w),16(%a0)
-    move.l  %a0,(%a1,%d2.w)
-    lea     40(%a0),%a0
 2:  cmp.l   %a3,%a0
     bcs.s   1b
     move.w  %d6,(%a2)

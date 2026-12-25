@@ -19,7 +19,7 @@ static const StageData* stage4(void) {
 // ------------------------------------------------------------------ mini-boss : quatre motifs, une traversee entre deux ; il revient a l'image 5600
 static u8 m4N, m4A, m4Alt, m4Two;
 static void mid4Start(void) {
-    m4Two = stageT >= 5600; memset(&bo, 0, sizeof bo); bo.kind = B_MID; bo.x = SP(m4Two ? 240 : 144); bo.y = SP(-32); bo.vx = SP(m4Two ? -4 : 4); bo.vy = SP(2); bo.hp = bo.hpMax = 1200; bossPhase = 1; hitRx = hitRy = 14;
+    m4Two = stageT >= 5600; if (!m4Two) m4Alt = 1; memset(&bo, 0, sizeof bo); bo.kind = B_MID; bo.x = SP(m4Two ? 240 : 144); bo.y = SP(-32); bo.vx = SP(m4Two ? -4 : 4); bo.vy = SP(2); bo.hp = bo.hpMax = 1200; bossPhase = 1; hitRx = hitRy = 14;
 }
 static void m4Aim(s16 x, s16 y) { m4A = aim(T106(x), T106(y)); }
 static void mid4Shoot(u16 f) {
@@ -30,17 +30,17 @@ static void mid4Shoot(u16 f) {
     switch (m) {
     case 0:                                     // paires et boules jaunes, vitesses et angles au hasard autour du joueur
         if (f & 3) break;
-        oFire(BST_PELLET, G_SPREAD_A, rnd() % 0x60 - 0x30, 32 + rnd() % 24, 0, 2, 6); tuneT(&tp); add(&tp, x, y, REG);
-        oFire(BST_16, G_SPREAD_A, rnd() % 0x60 - 0x30, 32 + rnd() % 24, 58, tp.count, tp.delta); add(&tp, x, y, REG); se(SE_KILL); break;
+        oFire(BST_PELLET, G_SPREAD_A, random() % 0x60 - 0x30, 32 + random() % 24, 0, 2, 6); tuneT(&tp); add(&tp, x, y, REG);
+        oFire(BST_16, G_SPREAD_A, random() % 0x60 - 0x30, 32 + random() % 24, 58, tp.count, tp.delta); add(&tp, x, y, REG); se(SE_KILL); break;
     case 1: {                                   // eventails, et une file de traits de plus en plus rapides
         const u8 s = (f - 25) & 31;
         if (!(f & 7)) { const u8 n = (rnd() & 3) * 2 + 1; oFire(BST_PELLET, G_SPREAD_A, 0, 50, 0, n, 10 + (rnd() & 7)); tuneT(&tp); add(&tp, x, y, FIXV); }
-        if (!s) m4Aim(x, y);
+        if (!s) m4Aim(bo.x, bo.y);
         if (!(s & 3)) { oFire(BST_16, G_SINGLE, m4A, 40 + 3 * s, 92, 1, 0); tuneT(&tp); add(&tp, x, y, FIXV); se(SE_KILL); }
         break; }
     case 2:                                     // files de douze, l'une vers le joueur ou en balayage, l'autre symetrique
         if ((f - 25) & 15) break;
-        if (m4Alt & 1) m4Aim(x, y); else m4A -= 8;
+        if (m4Alt & 1) m4Aim(bo.x, bo.y); else m4A -= 8;
         oFire(BST_16, G_STACK, m4A, 16, 58, 12, 7); add(&tp, x, y, FIXV); tp.angle = (bo.x <= SP(192) ? 0x60 : -0x60) - m4A; add(&tp, x, y, FIXV); se(SE_KILL); break;
     default:                                    // eventail de trois qui balaie, en miroir a gauche
         if (f & 2) break;
@@ -54,7 +54,7 @@ static void mid4Update(void) {
     if (bo.mode < 4) mid4Shoot(f);
     else if (f == 1) bo.vx = bo.x >= SP(180) ? SP(-4) : SP(4);
     else if (m4N < 8 && (bo.x <= SP(48) || bo.x >= SP(336))) { bo.vx = 0; bo.f = 0; bo.mode = ++m4N & 3; }
-    if (bo.y >= SP(368) || bo.x <= SP(-32) || bo.x >= SP(416)) { bo.kind = B_NONE; return; }
+    if (bo.y >= SP(368) || bo.x <= 0 || bo.x >= SP(384)) { bo.kind = B_NONE; return; }
     hurtBoss(&bo, TRUE);
     if (bo.hp <= 0) { const u16 v = scSpeed; drop(bo.x, bo.y, m4Two ? I_1UP : I_BOMB); midEnd(30 - m4N); scSpeed = v; return; }      // le defilement ne change pas
 pose:
@@ -70,12 +70,12 @@ static void wipe4(u16 k) {
     }
     DMA_queueDma(DMA_VRAM, wipeMap, VR_B, 1024, 2);
 }
-// n boulettes a mouvement special, de a en a, vitesse deja reglee ; step en 1/256 d'unite d'angle
+// n boulettes a mouvement special, de a en a, vitesse deja reglee ; step en 1/256 d'unite d'angle, 0 : anneau complet
 static void specs(s16 X, s16 Y, u8 spawn, u8 pat, u8 a, u8 v, u16 n, u16 step, u8 mode) {
     if (clearT) { if (clearT > 17) score += mulu(n, 100); return; }
-    const s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x >= FX(232) || (u16)y >= FX(232)) return;
+    const s16 x = T106(X) + FX(4), y = T106(Y) + FX(4); if ((u16)x >= FX(232) || (u16)y >= FX(232) || onPlayer(x, y)) return;
     const u16 k = spawn == BST_PELLET ? pellet : kindOf(pat); if (spawn >= BST_CLOUDF) fogOpen(x, y, spawn == BST_CLOUDB ? 3 : 2, k);
-    for (u16 q = 0; n--; q += step) addTurnK(x, y, a + (q >> 8), v, 0, k, mode | FIXV);
+    if (!step) RINGN(n, a, addTurnK(x, y, a, v, 0, k, mode | FIXV)) else for (u16 q = 0; n--; q += step) addTurnK(x, y, a + (q >> 8), v, 0, k, mode | FIXV);
     fogClose();
 }
 static s16 around(s16 v) { return v - SP(32) + ((s16)(random() & 63) << 4); }
@@ -97,8 +97,8 @@ static void satUpdate(void) {
         if (sat[i].st >= 3) { if (++sat[i].st >= 3 + 32) sat[i].st = 0; continue; }
         sat[i].a += sat[i].da; sat[i].r += sat[i].dr; if (sat[i].st == 1 && sat[i].r >= SP(64)) { sat[i].st = 2; sat[i].dr = 0; }
         const s16 X = sat[i].x = bo.x + (mul16(sin_tab[sat[i].a + 64], sat[i].r) >> 8), Y = sat[i].y = bo.y + (mul16(sin_tab[sat[i].a], sat[i].r) >> 8), x = PX(X), y = PX(Y);
-        if ((u16)(x + 8) < PF + 16 && (u16)(y + 8) < PF + 16) sat[i].hp -= hitShots(x, y, 7, 7) + beamHit(x, y, 7, 7);
-        if (sat[i].hp <= 0) { sat[i].st = 3; se(SE_KILL); score += 5120; for (u16 k = 0; k < 6; k++) spark(FX(x), FX(y), rnd(), 1); continue; }
+        if ((u16)(x + 8) < PF + 16 && (u16)(y + 8) < PF + 16) { const u16 d = hitShots(x, y, 7, 7) + bombHits() + beamHit(x, y, 7, 7); PTS(d); sat[i].hp -= d; }
+        if (sat[i].hp <= 0) { sat[i].st = 3; se(SE_KILL); PTS(5120); for (u16 k = 0; k < 6; k++) spark(FX(x), FX(y), rnd(), 1); continue; }
         if (near4(X, Y)) touch = TRUE;
         satN++;
     }
@@ -135,9 +135,8 @@ static bool mFly(s16 n) {                       // vers le symetrique de sa posi
 }
 static void satFlip(u8 step) { for (u16 i = 0; i < NSAT; i += step) sat[i].da = -sat[i].da; }
 static void mStack(s16 x, s16 y, u8 g, u8 a) { oFire(BST_CLOUDF, g, a, 16, 57, 16, 5); tuneT(&tp); add(&tp, x, y, FIXV); se(SE_BLAST); }
-static void mDecel(s16 x, s16 y, u8 a, u8 to) {  // ralentit de deux par image en tournant, puis repart vers "to"
-    const u16 n = ny; specs(x, y, BST_16, 56, a, mV, 1, 0, 1); if (ny == n) return;
-    Young* q = &yg[n]; q->dx <<= 1; q->dy <<= 1; q->t >>= 1; q->a = to;
+static void mDecel(s16 x, s16 y, u8 a, u8 to) {  // ralentit de deux par image, tourne vers "to" quand elle est presque arretee, puis repart. En Hard l'original en superpose deux identiques : une seule ici
+    const u16 n = rank == R_LUNATIC ? 3 : 1; a -= (n - 1) * 3; for (u16 i = 0; i < n; i++, a += 6) xTurn(x, y, a, 92, to - a, 56, 15 | FIXV);
 }
 static void mSeq(s16 x, s16 y, bool one) {       // gerbes irregulieres qui balaient
     const u8 a = tp.angle, d = one ? -8 : mCnt & 1 ? -8 : 8; const s16 o = one ? 32 : 16;
@@ -155,7 +154,6 @@ static void mPattern(u16 f) {
         switch (m) {
         case 1: oFire(BST_PELLET, G_SPREAD, tp.angle, 56, 0, 3, 8); tuneT(&tp); break;
         case 2: oFire(BST_PELLET, G_SINGLE, 0, 16, 0, 1, 0); tuneT(&tp); for (u16 i = 0; i < NSAT; i++) sat[i].da <<= 1; break;
-        case 5: mV = 92; break;
         case 7: mV = 32; mCnt = rnd() & 1; break;
         case 10: tp.angle = 0x80; mCnt = 1; break;
         case 11: oFire(BST_PELLET, G_RING, 0, 56, 0, 32, 0); tuneT(&tp); mCnt = rnd() & 1; break;
@@ -173,7 +171,7 @@ static void mPattern(u16 f) {
         break;
     case 2:
         if (!(f & 3)) {
-            if (satN) { tp.angle = aim(T106(x), T106(y)); satFire(FALSE, REG); last = f; }
+            if (satN) { tp.angle = aim(T106(bo.x), T106(bo.y)); satFire(FALSE, REG); last = f; }
             else { mFly(160 - last); const u8 v = tp.speed; oFire(BST_16, G_SPREAD_A, 0, v, 56, 3, 0x0C); tuneT(&tp); add(&tp, x, y, REG); }
             tp.speed += 4; se(SE_PULSE);
         }
@@ -182,14 +180,14 @@ static void mPattern(u16 f) {
     case 3:                                     // les satellites s'eloignent, tirent, reviennent
         if (satN) {
             if (f <= 192) { for (u16 i = 0; i < NSAT; i++) sat[i].r += 0x18; }
-            else if (f <= 256) { if (!(f & 3)) { if (!(f & 31)) { oFire(BST_PELLET, G_RING_A, 0, 32, 0, 16, 0); tuneT(&tp); add(&tp, x, y, REG); } oFire(BST_PELLET, G_SPREAD, 0, 64, 0, 3, 6); tuneT(&tp); satFire(TRUE, REG); se(SE_PULSE); } }
+            else if (f <= 256) { if (!(f & 3)) { if (!(f & 31)) { oFire(BST_PELLET, G_RING_A, tp.angle, 32, 0, 16, 0); tuneT(&tp); add(&tp, x, y, REG); } oFire(BST_PELLET, G_SPREAD, 0, 64, 0, 3, 6); tuneT(&tp); satFire(TRUE, REG); se(SE_PULSE); } }
             else if (f <= 384) { for (u16 i = 0; i < NSAT; i++) sat[i].r -= 0x18; }
             else { satFlip(2); mEnd(); }
             break;
         }
         mFly(96); if (!mCnt) { mCnt = 1; tp.angle = 0x80; se(SE_BLAST); }
-        if (!(f & 1)) mSeq(x, y, FALSE);
-        if (!tp.angle || tp.angle >= 0x80) { if (++mCnt >= 4) mEnd(); else se(SE_BLAST); }
+        if (f & 1) break;
+        mSeq(x, y, FALSE); if (!tp.angle || tp.angle >= 0x80) { if (++mCnt >= 4) mEnd(); else se(SE_BLAST); }
         break;
     case 4:
         if (satN) {
@@ -199,16 +197,16 @@ static void mPattern(u16 f) {
         }
         if (mFly(64)) { mEnd(); break; }
         if (!(f & 15)) {                        // nuee de 32 boules rouges, les lentes tres dispersees
-            oFire(BST_CLOUDF, G_SINGLE_A, 0, 32, 61, 1, 0);
-            for (u16 i = 0; i < 32; i++) { const u8 s = 16 + rnd() % 96, w = s >= 64 ? 0 : 64 - s; tp.speed = s; tp.angle = w ? rnd() % w - (w >> 1) : 0; add(&tp, bo.x - SP(52) + ((s16)(random() & 63) << 4), bo.y - SP(40) + ((s16)(random() & 63) << 4), SPE); }
+            oFire(BST_CLOUDF, G_SINGLE_A, 0, 32, 61, 1, 0); tuneT(&tp);
+            for (u16 i = 0; i < 32; i++) { const u8 s = 16 + random() % 96, w = s >= 64 ? 0 : 64 - s; tp.speed = s; tp.angle = w ? random() % w - (w >> 1) : 0; add(&tp, bo.x - SP(52) + (random() & 1023), bo.y - SP(40) + (random() & 1023), SPE); }
             se(SE_BLAST);
         }
         break;
     case 5:
         if (satN) {
             if (f <= 224 && !(f & 3)) {
-                if (f <= 128 && f > 96) for (u16 i = 0; i < 4; i++) mDecel(x, y, -70 + 20 * i, i & 1 ? 50 : 30);
-                else for (u16 i = 0; i < 4; i++) mDecel(x, y, 10 + 20 * i, f <= 96 || f > 192 ? 0x40 : f <= 160 ? 70 : 10);
+                if (f <= 128 && f > 96) for (u16 i = 0; i < 4; i++) mDecel(x, y, 0x90 + 0x20 * i, i & 1 ? 0x50 : 0x30);
+                else for (u16 i = 0; i < 4; i++) mDecel(x, y, 0x10 + 0x20 * i, f <= 96 || f > 192 ? 0x40 : f <= 160 ? 0x70 : 0x10);
                 se(SE_KILL);
             }
             if (f >= 256) mEnd();
@@ -222,9 +220,9 @@ static void mPattern(u16 f) {
         if (satN) {
             if (f <= 128) { if (!(stageT & 3)) { oFire(BST_16, G_SINGLE, -0x40, 96, 56, 1, 0); satFire(FALSE, REG); se(SE_PULSE); } }
             else if (f <= 192 && !(stageT & 3)) {
-                oFire(BST_16, G_SINGLE, 0x30 - (rnd() & 31), 16 + (rnd() & 31), 56, 1, 0); add(&tp, 0, SP(rnd() % 192), SPE);
-                tp.angle = 0x50 + (rnd() & 31); tp.speed = 16 + (rnd() & 31); add(&tp, SP(384) - 1, SP(rnd() % 192), SPE);
-                tp.angle = 0x30 + (rnd() & 31); tp.speed = 16 + (rnd() & 31); add(&tp, SP(random() % 384), 0, SPE);
+                oFire(BST_16, G_SINGLE, 0x30 - (rnd() & 31), 16 + (rnd() & 31), 56, 1, 0); add(&tp, 0, random() % SP(192), SPE);
+                tp.angle = 0x50 + (rnd() & 31); tp.speed = 16 + (rnd() & 31); add(&tp, SP(384) - 1, random() % SP(192), SPE);
+                tp.angle = 0x30 + (rnd() & 31); tp.speed = 16 + (rnd() & 31); add(&tp, random() % SP(384), 0, SPE);
             }
             if (f >= 256) mEnd();
             break;
@@ -280,7 +278,7 @@ static void marisaUpdate(void) {
 #define NORB 32
 static struct { u8 st, a; s8 da; u8 v, blue; s16 r, x, y, ox, oy, vx, vy; } orb[NORB];      // st : 0 libre, 1 en mouvement, sinon images de rotation restantes + 1
 static u8 orbN, oBlue, oA4, rSub, rTwin, rA8, rCnt, rTrail; static s8 oDa; static s16 rTx[8], rTy[8];
-static void reimuStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_REIMU; bo.x = SP(192); bo.y = SP(64); bo.hp = bo.hpMax = 9100; bo.hpEnd = 9100; bossPhase = 0; bo.pat = 8; hitRx = hitRy = 14; memset(orb, 0, sizeof orb); orbN = rTrail = 0; }
+static void reimuStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_REIMU; bo.x = SP(192); bo.y = SP(64); bo.hp = bo.hpMax = 9100; bo.hpEnd = 9100; bossPhase = 0; bo.pat = 8; hitRx = hitRy = 14; memset(orb, 0, sizeof orb); orbN = rTrail = rA8 = 0; }
 static void orbGo(u16 i) { orb[i].st = 1; vel(&orb[i].vx, &orb[i].vy, orb[i].a, orb[i].v); }
 static void orbMove(s16 x, s16 y, u8 a) { for (u16 i = 0; i < NORB; i++) if (!orb[i].st) { orb[i].a = a; orb[i].v = 0x38; orb[i].blue = oBlue; orb[i].x = x; orb[i].y = y; orbGo(i); return; } }
 static void orbSpin(u8 a, u16 n) {
@@ -299,7 +297,7 @@ static void orbUpdate(void) {
             if (orb[i].y >= SP(368)) { orb[i].st = 0; continue; }
         }
         orbN++; const s16 y = PX(orb[i].y); if (y < -7) continue;
-        hitShots(PX(orb[i].x), y, 7, 7); if (near4(orb[i].x, orb[i].y)) touch = TRUE;
+        { const s16 x = PX(orb[i].x); const u16 d = hitShots(x, y, 7, 7) + bombHits() + beamHit(x, y, 7, 7); PTS(d); } if (near4(orb[i].x, orb[i].y)) touch = TRUE;
     }
 }
 static void reimuDraw(void) {
@@ -321,7 +319,7 @@ static void rSlide(u16 f, s8 s) {                // glissade en trois temps
 }
 static void rFans(u16 f) {                      // phase 2, motif 0 : eventails qui suivent le joueur
     const u8 p = rPrep(f); const s16 x = bo.x + SP(4), y = bo.y - SP(28); if (!p) return;
-    if (p == 2) { oFire(BST_16, G_SPREAD, aim(T106(x), T106(y)), 96, 92, 6, RK(18, 16, 14, 10)); tuneT(&tp); rCnt = px < 112 ? -2 : 2; return; }
+    if (p == 2) { oFire(BST_16, G_SPREAD, aim(T106(bo.x), T106(bo.y)), 96, 92, 6, RK(18, 16, 14, 10)); tuneT(&tp); rCnt = px < 112 ? -2 : 2; return; }
     if (!(f & 3)) { add(&tp, x, y, REG); se(SE_KILL); if (f >= 64) tp.angle += (s8)rCnt; } if (f >= 112) rEnd();
 }
 static void rHoming(u16 f) {                    // phase 2, motif 1 : s'arretent et repartent vers le joueur, une a quatre fois
@@ -335,8 +333,8 @@ static void rHoming(u16 f) {                    // phase 2, motif 1 : s'arretent
 static void rRings(u16 f) {                     // phase 4, motif 3 : anneaux qui accelerent et files dans douze directions
     if (!rPrep(f)) return;
     if (!(f & 15)) {
-        const s16 x = around(bo.x + SP(4)), y = around(bo.y - SP(28));
-        if (!(f & 16)) { oFire(BST_CLOUDB, G_RING, 0, 16, 57, 16, 0); tuneT(&tp); specs(x, y, BST_CLOUDB, 57, 0, 16, tp.count, 65536UL / tp.count, 3); }
+        const s16 x = around(bo.x), y = around(bo.y);
+        if (!(f & 16)) { oFire(BST_CLOUDB, G_RING, 0, 16, 57, 16, 0); tuneT(&tp); specs(x, y, BST_CLOUDB, 57, 0, 16, tp.count, 0, 3); }
         else { u8 a = rnd(); oFire(BST_PELLET, G_STACK, a, 24, 0, 4, 8); tuneT(&tp); for (u16 i = 0; i < 12; i++, tp.angle += 0x15) add(&tp, x, y, REG); }
         se(SE_KILL);
     }
@@ -346,20 +344,20 @@ static void rWall(u16 f) {                      // phases 6 et 9, motif 0 : ride
     if (!rPrep(f)) return;
     const s16 x = bo.x + SP(4), y = bo.y - SP(28);
     if (!(f & 3)) { oFire(BST_PELLET, G_SPREAD, -0x44 + (rnd() & 7), 128, 0, RK(23, 23, 24, 24), RK(8, 9, 9, 10)); add(&tp, x, y, FIXV); }
-    if (!(f & 15)) { oFire(BST_CLOUDF, G_STACK_A, 0, 32, 61, rank + 3, 16); add(&tp, around(x), around(y), REG); se(SE_KILL); }
+    if (!(f & 15)) { oFire(BST_CLOUDF, G_STACK_A, 0, 32, 61, rank + 3, 16); add(&tp, around(bo.x), around(bo.y), REG); se(SE_KILL); }
     if (f >= 192) rEnd();
 }
 static void rSpray(u16 f) {                     // phase 6, motif 1 : gerbe au hasard, puis anneaux qui accelerent
     const u8 p = rPrep(f); const s16 x = bo.x + SP(4), y = bo.y - SP(28); if (!p) return;
     if (p == 2) { oFire(BST_PELLET, G_RNDV, 0, 54, 0, 3, 0); tuneT(&tp); return; }
     if (f < 96) { if (!(f & 1)) { add(&tp, x, y, REG); se(SE_KILL); } }
-    else if (f <= 128) { if (!(f & 15)) { oFire(BST_CLOUDB, G_RING, 0, 48, 57, 32, 0); tuneT(&tp); specs(x, y, BST_CLOUDB, 57, rnd(), 48, tp.count, 65536UL / tp.count, 3); se(SE_BLAST); } }
+    else if (f <= 128) { if (!(f & 15)) { oFire(BST_CLOUDB, G_RING, 0, 48, 57, 32, 0); tuneT(&tp); specs(x, y, BST_CLOUDB, 57, rnd(), tune(48), tp.count, 0, 3); se(SE_BLAST); } }
     else rEnd();
 }
 static void rCross(u16 f) {                     // phase 8, motif 1 : deux eventails opposes qui tournent par bonds
-    const u8 p = rPrep(f); if (!p) return; if (p == 2) { rA8 = 0x78; tp.angle = -0x40; return; }
+    const u8 p = rPrep(f); if (!p) return; if (p == 2) { rA8 = rA8 == 0x78 ? 0x88 : 0x78; tp.angle = -0x40; return; }
     if (!(f & 3)) {
-        const u8 a = tp.angle + rA8; rA8 = -rA8; const s16 x = around(bo.x + SP(4)), y = around(bo.y - SP(28));
+        const u8 a = tp.angle + rA8; const s16 x = around(bo.x), y = around(bo.y);
         oFire(BST_CLOUDF, G_SPREAD, a, 16 + (rnd() & 31), 57, 2 + (rnd() & 3), 8); tuneT(&tp); add(&tp, x, y, SPE); tp.angle += 0x80; add(&tp, x, y, SPE); se(SE_KILL);
     }
     if (f >= 224) rEnd();
@@ -402,7 +400,7 @@ static void reimuUpdate(void) {
     case 7: toPoint(SP(192), SP(96)); rPulse(); hurtBoss(&bo, TRUE); if (f >= 64) { rBegin(0x12); oBlue = 0; } break;
     case 8: if (bo.mode == 255) { bo.seen++; bo.mode = bo.seen & 1; bo.f = 0; } else if (bo.mode) rCross(f); else rRain(f); rPulse(); if (rHit(10)) rNext(900, 3); break;
     case 9: if (bo.mode == 255) rSlide(f, 1); else if (bo.mode) rStacks(f); else rWall(f); rPulse(); if (rHit(12)) { rNext(0, 3); b4R = 60; } break;
-    case 10: toPoint(SP(192), SP(96)); b4R = min(b4R + 3, 255); b4B = max(b4B - 2, 0); pal0 = PC(b4R, 0, b4B); hurtBoss(&bo, TRUE); if (bo.hp <= 0) bo.hp = 1; if (f >= 64) rBegin(4); break;
+    case 10: toPoint(SP(192), SP(96)); b4R = min(b4R + 3, 255); b4B = max(b4B - 2, 0); pal0 = PC(b4R, 0, b4B); hurtBoss(&bo, TRUE); if (f >= 64) rBegin(4); break;
     default:                                    // derniere attaque : files dans huit directions
         if (f == 32) bo.pat = 16;
         if (f >= 32 && !(f & 15)) { oFire(BST_PELLET, G_STACK, rnd(), 24, 0, 4, 10); tuneT(&tp); const s16 x = around(bo.x), y = around(bo.y); for (u16 i = 0; i < 8; i++, tp.angle += 0x20) add(&tp, x, y, REG); se(SE_KILL); }

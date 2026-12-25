@@ -1,5 +1,4 @@
 // Niveau 3 : mini-boss puis Elly. Phases, points de vie et motifs de TH04 (midboss3_update, elly_update). Inclus par main.c.
-static bool touch;
 // ------------------------------------------------------------------ mini-boss : quatre motifs, un vol de 64 images entre deux ; bossPhase 1 entree, 2 combat
 static u8 m3N, m3Flip, m3A;
 static void mid3Start(void) { memset(&bo, 0, sizeof bo); bo.kind = B_MID; bo.x = SP(192); bo.y = SP(-32); bo.vy = SP(4); bo.hp = bo.hpMax = 850; bossPhase = 1; hitRx = hitRy = 14; }
@@ -61,7 +60,7 @@ static void scythe(void) {
     case 8: if (sT < 32) { if (!(sT & 7)) bo.pat = (31 - sT) >> 2; } else { bo.pat = 0; sSt = 0; } sT++; break;
     }
     if (!sOn) return;
-    s16 vx, vy; vel(&vx, &vy, sA, sV); const s16 x = PX(sX), y = PX(sY); vy -= (hitShots(x, y, 19, 19) + beamHit(x, y, 19, 19)) >> 1; sX += vx; sY += vy;
+    s16 vx, vy; vel(&vx, &vy, sA, sV); const s16 x = PX(sX), y = PX(sY); const u16 d = hitShots(x, y, 19, 19) + bombHits() + beamHit(x, y, 19, 19); PTS(d); vy -= d >> 1; sX += vx; sY += vy;
     const s16 dx = PX(sX) - px, dy = PX(sY) - py; if (dx > -14 && dx < 14 && dy > -14 && dy < 14) touch = TRUE;
 }
 static void scytheDraw(void) {                  // quatre images, les deux dernieres sont les premieres retournees
@@ -77,13 +76,13 @@ static void eMove(void) {                       // aller-retour vers le bas a ga
 }
 static u8 ePrep(u16 f) {                        // concentration : 0 = le motif peut commencer, 2 = premiere image
     if (f > 32) return 0;
-    if (f == 1 || f == 8 || f == 16) { const u8 c = f == 1 ? 7 : 9; gatherAdd(bo.x, bo.y, SP(192), 8, -2, c, NULL); gatherAdd(bo.x, bo.y, SP(192), 8, 2, c, NULL); if (f == 16) circAdd(bo.x, bo.y, FALSE, 3); }
+    if (f == 1 || f == 8 || f == 16) { const u8 c = f == 1 ? 14 : 7; gatherAdd(bo.x, bo.y, SP(192), 8, -2, c, NULL); gatherAdd(bo.x, bo.y, SP(192), 8, 2, c, NULL); if (f == 16) circAdd(bo.x, bo.y, FALSE, 3); }
     return f == 32 ? 2 : 1;
 }
 static void eEnd(void) { bo.mode = 255; bo.f = 0; }
 static void eLast(void) { eEnd(); oFire(BST_CLOUDB, G_RING_A, 0, 32, 57, 48, 0); tuneT(&tp); add(&tp, bo.x, bo.y, FIXV); }
 static void eFan(u16 f, s8 d) {                 // eventails de quatre qui balaient
-    if (!(f & 3)) { const u8 a = tp.angle; oFire(BST_CLOUDF, G_SPREAD, a, 44 + (f & 7), 52, 4, 0x0C); tuneT(&tp); add(&tp, bo.x, bo.y, REG); tp.angle = a + d; }
+    if (!(f & 3)) { const u8 a = tp.angle; oFire(BST_CLOUDF, G_SPREAD, a, 44 + (f >> 3), 52, 4, 0x0C); tuneT(&tp); add(&tp, bo.x, bo.y, REG); tp.angle = a + d; }
 }
 static void eStart(u8 a) { tp.angle = aim(T106(bo.x), T106(bo.y)) + a; }
 static void eWalk(u16 f, u16 n) {               // motifs a la faux : se terminent quand elle est revenue

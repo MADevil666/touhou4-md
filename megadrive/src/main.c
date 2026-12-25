@@ -35,7 +35,6 @@ static inline s32 mul16(s16 a, s16 b) { s32 q = a; __asm__("muls.w %1,%0" : "+d"
 #define BTN_NO   (BTN_SLOW | BTN_BOMB)
 typedef struct Shot { u16 x, y; s16 vx, vy; u16 attr; u8 dmg, type, age, ang; u16 pad; struct Shot* next; } Shot;    // 10.6, position + 4 px ; type : voir gen/shots.py ; y = 0x8000 : consomme (disposition connue de shots.s)
 void shots_move(Shot* s, Shot** row, u16* count);
-void shots_half(Shot* s, Shot** row, u16* count, u32 odd);
 u32 shots_draw(Shot* s, u32 n, VDPSprite* sat, u32 index, u32 cel, u32 stride);
 typedef struct { s16 x, y, vx, vy; u8 type, on; } Item;       // 1/16 px PC-98 ; on = 2 : attire vers le joueur
 typedef struct { s16 x, y; u8 t, on; } Boom;
@@ -50,11 +49,10 @@ typedef struct {            // ennemi, unites PC-98
 } Enemy;
 
 #define NE 32
-#define NS 64
+#define NS 68
 #define NI 40
 #define NB 10
-#define NY 240                      // boulettes "jeunes", en deceleration ; NYD : limite pour le ralentissement ordinaire
-#define NYD 96
+#define NY 240                      // boulettes "jeunes", en deceleration
 static u16 maxB = MAX_BULLETS;                   // limite de MDT5. Hard et Lunatic : 240 en tout, pour rester jouable
 static Bullet bullets[MAX_BULLETS + 1], young[NY + 1];
 typedef struct { s16 vx, vy, dx, dy; u8 t, turn, a, speed; s8 step; } Young;   // turn : 1 = s'arrete puis repart dans la direction a, a la vitesse speed ; 5 = pareil, vers le joueur ; 3 = accelere ; 2 = rebondit une fois (cotes, haut) ; 7 et 9 = deux virages de +90 ou -90 degres
@@ -205,7 +203,7 @@ static void fogClose(void) {
 static void fogOut(Cloud* c) {                   // fin du nuage : ses boulettes rejoignent les listes
     for (u16 n = c->n; n--;) {
         const Fog* f = &fog[fogR]; if (++fogR == NF) fogR = 0; fogN--;
-        if (f->k && ny < (f->k == 1 ? NYD : NY)) { young[ny] = f->b; yg[ny++] = f->q; continue; }
+        if (f->k && ny < NY) { young[ny] = f->b; yg[ny++] = f->q; continue; }
         if (f->k && (f->q.turn & 1)) continue;
         Bullet* b = &bullets[ctx.count++]; *b = f->b; if (f->k && !f->q.turn) { b->vx = f->q.vx; b->vy = f->q.vy; }
     }
@@ -237,7 +235,7 @@ static void addBullet(s16 x, s16 y, u8 a, u16 speed, u16 kind, bool decel) {    
         if (decel) { s16 wx = v72[a].x, wy = v72[a].y; f->b.vx = wx; f->b.vy = wy; f->q = (Young){vx, vy, ((wx - vx) >> 3) & ~1, (wy - vy) >> 3, 32, 0, 0, 0}; } else { f->b.vx = vx; f->b.vy = vy; }
         return;
     }
-    if (decel && ny < NYD) {                                           // part a 4,5 px/image puis ralentit pendant 32 images
+    if (decel && ny < NY) {                                           // part a 4,5 px/image puis ralentit pendant 32 images
         Bullet* b = &young[ny]; Young* q = &yg[ny++]; s16 wx = v72[a].x, wy = v72[a].y;        // ecart applique en 8 paliers
         b->x = x; b->y = y; b->vx = wx; b->vy = wy; b->tab = kind;
         q->vx = vx; q->vy = vy; q->dx = ((wx - vx) >> 3) & ~1; q->dy = (wy - vy) >> 3; q->t = 32; q->turn = 0;
@@ -259,6 +257,7 @@ static void youngUpdate(void) {                 // une boulette sur deux a chaqu
                 u8 a = q->a, v = q->speed; s16 c = sin_tab[a + 64], s = sin_tab[a], k = (v * 597) >> 4; q->vx = mul16(c, k) >> 8; q->vy = mul16(s, k) >> 8; q->dx = mul16(c, 75) >> 8; q->dy = mul16(s, 75) >> 8;
                 b->vx = ((q->vx >> 4) & ~1) | (b->vx & 1); b->vy = q->vy >> 4; b->tab = dirKind(b->tab, a); if (q->turn >= 17) q->turn = q->turn == 17 ? 5 : q->turn - 2; else { q->a = a + q->step; q->turn = 1; } q->t = v; continue;
             }
+            if (q->turn == 15) { q->turn = 6; q->t = 254; q->dx = q->speed; q->speed = 32; continue; }      // Marisa : ligne droite jusqu'a 32, puis courbe
             if (q->turn == 5) q->a = aim(b->x - FX(4), b->y - FX(4));
             if ((q->turn & 1) && q->turn < 11) { s16 k = ((u16)q->speed * 597) >> 8; u8 a = q->a; b->tab = dirKind(b->tab, a); b->vx = (((mul16(sin_tab[a + 64], k)) >> 8) & ~1) | (b->vx & 1); b->vy = (mul16(sin_tab[a], k)) >> 8; }
             else if (!q->turn) { b->vx = q->vx | (b->vx & 1); b->vy = q->vy; }
@@ -270,13 +269,19 @@ static void youngUpdate(void) {                 // une boulette sur deux a chaqu
                 else if (my >= FX(232)) goto out;
                 q->t = 254; continue;
             }
+            if (q->turn == 6) {                 // moins deux par image ; sous 32, un quart de l'ecart vers l'angle a ; arretee, elle repart a sa vitesse de depart
+                u8 v = q->speed, c = q->step; const bool go = !v; if (go) { c = q->a; v = q->dx; } else v--;
+                const s16 k = (v * 597) >> 8; b->vx = ((mul16(sin_tab[c + 64], k) >> 8) & ~1) | (b->vx & 1); b->vy = mul16(sin_tab[c], k) >> 8;
+                if (go) { if (ctx.count < MAX_BULLETS) bullets[ctx.count++] = *b; goto out; }
+                v = q->speed; for (u16 i2 = 0; i2 < 2; i2++) if (v) { v = v > 1 ? v - 2 : 0; if (v < 32) c += (s8)(q->a - c) / 4; } q->speed = v; q->step = c;
+            }
             if (q->turn == 2) {
                 s16 nx = b->x + 2 * b->vx, my = b->y + 2 * b->vy; bool h = nx < FX(4) || nx >= FX(228);
                 if (h || my < FX(4)) { if (h) b->vx = -(b->vx & ~1) | (b->vx & 1); else b->vy = -b->vy; if ((b->tab & 0x8400) == 0x8000) b->tab = (b->tab & 0xFF80) | (((h ? 64 : 0) - (b->tab & 0x7C)) & 0x7C); if (ctx.count < MAX_BULLETS) bullets[ctx.count++] = *b; }
                 else if (my < FX(232)) continue;
                 goto out;
             }
-            if (q->turn) { { s16 v = q->vx -= q->dx, w = q->vy -= q->dy; b->vx = ((v >> 4) & ~1) | (b->vx & 1); b->vy = w >> 4; } }
+            if (q->turn == 6) q->t = 254; else if (q->turn) { { s16 v = q->vx -= q->dx, w = q->vy -= q->dy; b->vx = ((v >> 4) & ~1) | (b->vx & 1); b->vy = w >> 4; } }
             else if (!(t & 2)) { b->vx -= q->dx; b->vy -= q->dy; }
             if ((u16)(b->x + 2 * b->vx) < FX(232) && (u16)(b->y + 2 * b->vy) < FX(232)) continue;
         }
@@ -296,7 +301,7 @@ static u16 playperf;
 #include "danmaku.h"
 // ------------------------------------------------------------------ ennemis : machine virtuelle des scripts .STD
 #define S8(v) ((s16)(s8)(v))
-static inline void evel(Enemy* e) { vel(&e->vx, &e->vy, e->angle, e->speed); }
+static inline void evel(Enemy* e) { vel(&e->vx, &e->vy, e->angle, e->speed >= 192 ? (s16)(s8)e->speed : e->speed); }      // 192 et plus : vitesse negative (marche arriere), meme regle dans enemies.s
 static bool emove(Enemy* e) {                   // vrai si sorti de l'ecran
     e->x += e->vx; e->y += e->vy;
     if ((e->clip & 1) && (u16)(e->x + SP(16)) >= (u16)SP(416)) return TRUE;
@@ -393,7 +398,7 @@ static const Wave* wave;
 static void spawnEnemy(const Wave* w) {
     for (Enemy* e = en; e < en + NE; e++) if (!e->on) {
         if (e - en >= enHi) enHi = e - en + 1;
-        memset(e, 0, sizeof(Enemy)); e->on = 1; e->script = w->script; e->base = &st0->code[st0->script[w->script]];
+        const u8 ta = e->t.angle; memset(e, 0, sizeof(Enemy)); e->t.angle = ta; e->on = 1; e->script = w->script; e->base = &st0->code[st0->script[w->script]];
         e->x = w->x == 15984 ? (s16)(random() % SP(384)) : w->x; e->y = w->y == 15984 ? (s16)(random() % SP(368)) : w->y;
         e->left = e->x < SP(192); e->item = w->item; e->cels = 1; e->cframes = 4; e->pat = 0;
         e->autofire = rank == R_LUNATIC; e->afcur = rnd(); e->afint = 128; e->t.spawn = BST_PELLET; e->t.group = G_FORCE_A; e->t.speed = 42; return;
@@ -446,31 +451,30 @@ static u16 beamHit(s16 x, s16 y, s16 rx, s16 ry) {     // 3 points par laser, un
     return d;
 }
 static u16 hitShots(s16 x, s16 y, s16 rx, s16 ry) {     // degats recus, en pixels MD ; le n-ieme tir qui touche dans la meme image compte pour 1/n
-    u16 d = 0, n = 0; if (shotHalf) ry += 4;       // un pas double ne doit pas sauter par-dessus la cible
+    u16 d = 0, n = 0;
     s16 k = (y - ry + 4) >> 5, e = (y + ry + 4) >> 5; if (k < 0) k = 0; if (e > 7) e = 7;
     u16 x0 = FX(x - rx + 4), y0 = FX(y - ry + 4), w = FX(rx) * 2, h = FX(ry) * 2;
     for (; k <= e; k++) for (Shot* s = row[k]; s; s = s->next) {
         if ((u16)(s->x - x0) > w || (u16)(s->y - y0) > h) continue;      // x d'abord : les bandes ont deja trie en y
-        u16 v = ++n == 1 ? s->dmg : divu(s->dmg, n); d += v ? v : 1; hitFx(s); s->y = 0x8000;
+        u16 v = ++n == 1 ? s->dmg : divu(s->dmg, n); d += v; hitFx(s); s->y = 0x8000;
     }
     return d;
 }
 static u16 bombHits(void) { return bombT && !(bombT & 3) ? 5 : 0; }      // degats de la bombe sur tout ce qui est touchable, toutes les 4 images
-static bool touch;                              // contact avec un ennemi ou un laser
 // Meme test pour un ennemi courant (demi-boite 9 x 7), sans aucun calcul quand rien ne le touche
 static u16 hitZako(s16 x, s16 y, s16 ry) {
     s16 k = (y - ry + 4) >> 5, e = (y + ry + 4) >> 5; if (k < 0) k = 0; if (e > 7) e = 7;
     Shot *s = row[k], *s2 = e != k ? row[e] : NULL; if (!s) { s = s2; s2 = NULL; if (!s) return 0; }
     u16 x0 = FX(x - 9 + 4), y0 = FX(y - ry + 4), h = ry << 7, d = 0, n = 0;
     while (TRUE) {
-        do { if ((u16)(s->x - x0) <= FX(18) && (u16)(s->y - y0) <= h) { u16 v = ++n == 1 ? s->dmg : divu(s->dmg, n); d += v ? v : 1; hitFx(s); s->y = 0x8000; } } while ((s = s->next));
+        do { if ((u16)(s->x - x0) <= FX(18) && (u16)(s->y - y0) <= h) { u16 v = ++n == 1 ? s->dmg : divu(s->dmg, n); d += v; hitFx(s); s->y = 0x8000; } } while ((s = s->next));
         if (!s2) break;
         s = s2; s2 = NULL;
     }
     return d;
 }
 static __attribute__((noinline)) void enemiesRun(void) {
-    const s16 ry = 7 + (shotHalf ? 4 : 0); const u16 bomb = bombHits(), beam = beamT > BEAM_END && (stageT & 1); const s16 X = mul16(px, 7022) >> 8, Y = mul16(py, 7022) >> 8;     // pas de tir a moins de 48 px du joueur
+    const s16 ry = 7; const u16 bomb = bombHits(), beam = beamT > BEAM_END && (stageT & 1); const s16 X = mul16(px, 7022) >> 8, Y = mul16(py, 7022) >> 8;     // pas de tir a moins de 48 px du joueur
     ec.gone = 0; ec.px = px; ec.py = py; ec.ry = ry; ec.bomb = bomb | beam;
     for (Enemy *e = en, *const eE = en + enHi; (e = (Enemy*)en_run(e, eE)); e++) {      // le cas courant et l'image de mort sont traites dans enemies.s ; ici, ce qui reste a partir de l'etape st
         const u16 st = ec.st;
@@ -480,7 +484,7 @@ static __attribute__((noinline)) void enemiesRun(void) {
         if (st < 3 && e->damageable && e->hp != -1 && x > -9 && x < 233 && y > -9 && y < 215) {
             u16 d = hitZako(x, y, ry) + bomb + (beam ? beamHit(x, y, 9, 7) : 0);
             if (d) {
-                if (e->hp == -2) se(SE_CLANK);
+                PTS(d); if (e->hp == -2) se(SE_CLANK);
                 else { if (d >= (u16)e->hp) { killEnemy(e); continue; } e->hp -= d; }
             }
         }
@@ -499,7 +503,7 @@ typedef struct { s16 x, y, hp, hpMax, hpEnd, f; u8 kind, mode, pat, seen, prev, 
 Boss bo; u16 bossPhase; static Tmpl tp; static s16 hitRx, hitRy;      // demi-cible, pixels MD
 static void hurtBoss(Boss* b, bool hittable) {
     s16 x = PX(b->x), y = PX(b->y); u16 d = hitShots(x, y, hitRx, hitRy) + bombHits();
-    if (d && bombT && b->kind != B_MID) { d >>= 2; if (!d) d = 1; } d += beamHit(x, y, hitRx, hitRy);      // degats divises par 4 pendant une bombe
+    if (bombT && b->kind != B_MID) d >>= 2; d += beamHit(x, y, hitRx, hitRy); PTS(d);      // degats divises par 4 pendant une bombe ; chaque point de degat vaut 10 points
     b->hurt = d != 0; if (d) se(hittable ? SE_HIT : SE_CLANK); if (hittable) b->hp -= d;
 }
 static bool won;                                // la phase s'est terminee par les tirs, pas au temps
@@ -531,7 +535,7 @@ static void addTurnK(s16 x, s16 y, u8 a, u8 speed, s8 turn, u16 kind, u8 mode) {
     bool fg = fogG && fogN < NF; if ((!fg && ny >= NY) || NBUL >= maxB) { if (!(mode & 1)) addBullet(x, y, a, speed, kind, FALSE); return; }
     Fog* fo = &fog[fogW]; Bullet* b = fg ? &fo->b : &young[ny]; s16 c = sin_tab[a + 64], s = sin_tab[a], k = (speed * 597) >> 4;       // vitesse en 10.10, -1/16 px PC-98 par image
     Young* y1 = fg ? &fo->q : &yg[ny++]; *y1 = (Young){(mul16(c, k)) >> 8, (mul16(s, k)) >> 8, (mul16(c, 75)) >> 8, (mul16(s, 75)) >> 8, speed, mode, a + turn, speed};
-    y1->step = turn; if (mode == 4 || mode == 8) y1->a = turn;      // step : le meme virage a chaque fois ; 4 et 8 : nombre de rebonds
+    y1->step = turn; if (mode == 15) { y1->step = a; y1->dx <<= 1; y1->dy <<= 1; y1->t = (speed - 32) >> 1; } if (mode == 4 || mode == 8) y1->a = turn;      // step : le meme virage a chaque fois ; 4 et 8 : nombre de rebonds
     if (mode == 3) { y1->dx = -y1->dx; y1->dy = -y1->dy; } if (!(mode & 1) || mode == 3) y1->t = 254;
     if (mode == 11) { y1->dx = 0; y1->dy = -37; y1->t = 254; } else if (mode == 13) { y1->dx = -2 * y1->dx; y1->dy = -2 * y1->dy; y1->t = 254; }      // 11 : pesanteur ; 13 : accelere deux fois plus
     b->x = x; b->y = y; b->vx = (y1->vx >> 4) & ~1; b->vy = y1->vy >> 4; b->tab = dirKind(kind, a);
@@ -631,7 +635,7 @@ static void missUpdate(void) {
 }
 #include "shots.h"
 static u8 homAim(s16 x, s16 y, u8 dflt) {        // angle vers la cible : le boss, sinon l'ennemi le plus bas au-dessus du joueur ; dflt s'il n'y a personne
-    s16 tx, ty; if (bo.kind && !bo.dying && (bo.kind != B_MID || bossPhase)) { tx = T106(bo.x); ty = T106(bo.y); }
+    s16 tx, ty; if (bo.kind && !bo.dying && (bo.kind != B_MID || bossPhase)) { s16 X = bo.x, Y = bo.y; if (bo.kind == B_MARISA) for (u16 i = 0; i < NSAT; i++) if ((sat[i].st == 1 || sat[i].st == 2) && sat[i].y < Y) { X = sat[i].x; Y = sat[i].y; } tx = T106(X); ty = T106(Y); }      // satellite le plus haut, s'il est au-dessus de Marisa
     else { s16 by = 0, Y = mul16(py, 7022) >> 8; Enemy* t = NULL; for (Enemy *e = en, *const eE = en + enHi; e < eE; e++) if (e->on == 1 && e->damageable && e->hp != -1 && e->y > by && e->y <= Y) { by = e->y; t = e; } if (!t) return dflt; tx = T106(t->x); ty = T106(t->y); }
     return angleTo(tx - x, ty - y);
 }
@@ -661,8 +665,7 @@ static void fireShots(void) {                   // cycle de 18 images, qui va to
 }
 static void moveShots(void) {
     if (beamT) beamT--;
-    shotHalf = nShots > 26;                      // beaucoup de tirs : une moitie par image, deplacee de deux pas et seule dessinee
-    if (shotHalf) shots_half(shots, row, &nShots, frame & 1); else shots_move(shots, row, &nShots);
+    shots_move(shots, row, &nShots); shotHalf = nShots > 26;      // beaucoup de tirs : une moitie seulement est dessinee a chaque image
 }
 static void startBomb(void) {
     missT = lockT = 0;
@@ -944,7 +947,7 @@ static void slotUpdate(void) {                  // une famille chargee par image
 #include "bomb.h"
 static void runBullets(void) {
     slotUpdate(); ctx.resDir = min(ctx.lasN, 32); ctx.lasN = 0;
-    youngUpdate(); ctx.px = FX(px + 4 - 20); ctx.py = FX(py + 4 - 20); ctx.near = ctx.hit = ctx.graze = 0;
+    youngUpdate(); ctx.px = FX(px + 4 - 20); ctx.py = FX(py + 4 - 20); ctx.near = ctx.hit = ctx.graze = 0; ctx.inv = inv;
     ctx.sat = spBuf + 1; ctx.satIndex = 1; ctx.satMax = 78 - min(others, 60);      // sprite 0 = hitbox, devant tout
     u16 n = ctx.count; ctx.arr = young; ctx.count = ny; bullets_run();
     ctx.arr = bullets; ctx.count = n; bullets_run();
@@ -1008,7 +1011,7 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
         if (paused) { endFrame(); continue; }
         touch = FALSE;
         if (!over) {
-            stageT++; if (!state) res.std++; if (!(stageT & 4095)) perf(1); if (state == 0) bgScroll();
+            stageT++; if (!state) res.std++; if (!modu(stageT, lives >= 9 ? 1000 : 5500 - 500 * lives)) perf(1); if (state == 0) bgScroll();
             if (testJump == 1 && R->midStart) { testJump = 0; while (stageT < R->midT) { stageT++; bgScroll(); if (!(stageT & 15)) DMA_flushQueue(); } while (wave->frame < R->midT) wave++; }
             if (testJump == 2) { testJump = 0; while (!scEnd) { stageT++; bgScroll(); DMA_flushQueue(); } wave = st0->waves; while (wave->frame <= stageT) wave++; bo.kind = B_NONE; }
             if (n == 3 && !state) en4Tiles();
