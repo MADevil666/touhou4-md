@@ -8,7 +8,8 @@ Unofficial Mega Drive / Genesis port of **Touhou Gensokyo ~ Lotus Land Story** (
 The whole game is here: six stages, the Extra stage, Reimu and Marisa with two shot types each, four difficulty levels, all nine
 endings, the 22-tune music room, the title screen demos and **five languages** (English, French, Spanish, Brazilian Portuguese, Japanese).
 
-The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest). It has been tested
+The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest)
+and on [itch.io](https://madevil666.itch.io/touhou-4). It has been tested
 in the BizHawk emulator, at 60 Hz; not yet on a real console.
 
 **[Illustrated guide](https://claude.ai/artifact/PoT7LByNV59UkPAMQwYE6i)**: the game, how to play, languages, charts, how the port works, and what had to be adapted
@@ -68,7 +69,8 @@ NEC PC-98 (1998). Projet d'amateur, sans but commercial.
 Le jeu est complet : six niveaux, le niveau Extra, Reimu et Marisa avec deux types de tir chacune, quatre difficultés, les neuf
 fins, la salle de musique et ses 22 morceaux, les démos de l'écran-titre et **cinq langues** (anglais, français, espagnol, portugais du Brésil, japonais).
 
-La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest) du dépôt. Elle a été testée dans
+La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest) du dépôt
+et sur [itch.io](https://madevil666.itch.io/touhou-4). Elle a été testée dans
 l'émulateur BizHawk, en 60 Hz ; pas encore sur une vraie console.
 
 **[Guide illustré](https://claude.ai/artifact/XJpaA5SMYH1c4nsBCeQXUW)** : le jeu, comment jouer, les langues, des graphiques, le fonctionnement du portage et ce qu'il a fallu adapter
