@@ -1,7 +1,7 @@
 // Niveau Extra : mini-boss, Mugetsu, puis Gengetsu. Phases, points de vie et motifs de TH04 (midbossx_update, mugetsu_update, gengetsu_update). Inclus par main.c.
 #include "bossx_data.h"
 static bool dialog(const Page* p, const u8* mus); static const Page* dlgPage(u16 k); static void mPlay(const u8* m), endFrame(void), flush(bool play), hud(void), setTone(u16 k), hard(void), playerSpr(void), xTitle(void);
-static u16 curBo;
+static u16 curBo; static void wipe4(u16 k);
 #define xORG(ax, ay) const s16 X = bo.x + SP(ax), Y = bo.y + SP(ay)
 static s16 xRndX(void) { return bo.x - SP(32) + (random() & 1023); }           // point au hasard autour du boss
 static s16 xRndY(s16 h) { return bo.y - SP(h) + (random() & 511); }
@@ -128,7 +128,7 @@ static void mugetsuUpdate(void) {
         xHit(); if (bo.f > 128) { bossPhase = 1; bo.f = 0; se(SE_BOMB); wipeInit(); }
         return;
     case 1:
-        xHit(); if (bo.f < 64) { if (!(bo.f & 3)) wipeStep(bo.f >> 2); return; }
+        xHit(); if (bo.f < 64) { if (!(bo.f & 3)) wipe4(bo.f >> 2); return; }
         bgBoss(); bossPhase = 2; bo.mode = 0; bo.f = 0; bo.seen = 0; col = 2; return;
     case 2: {
         if (bo.mode != 255) mFire();
@@ -139,13 +139,13 @@ static void mugetsuUpdate(void) {
         }
         if (bo.seen >= 32 && bo.mode != 255 && bo.f > 24) xRain(bo.x, bo.y - SP(10));
         const bool to = bo.seen >= 36; if (!to && !xHit()) return;
-        if (to) { phaseWon(TRUE, 0); xItems(); if (clearT < 20) clearT = 20; } else phaseWon(FALSE, 100);
+        if (to) { phaseWon(TRUE, 0, ET_CIRCLE); xItems(); if (clearT < 20) clearT = 20; } else phaseWon(FALSE, 100, ET_CIRCLE);
         nextPhase(0); xTX = SP(192); return; }
     case 3: xHit(); if (bo.f >= 64) { bossPhase = 4; xPrep = mMid; bo.f = 0; } return;
     case 4: {                                   // retour au centre et nuee dans tous les sens
         xHit(); const u8 r = xPrep(bo.f); if (r == 1) { oFire(BST_PELLET, G_RING, 0, 0, 57, 32, 0); tuneT(&tp); xN = tp.count; }
         else if (r == 2) { if (!(stageT & 7)) { oFire(random() & 1 ? BST_PELLET : BST_16, G_RING, rnd(), 16 + (rnd() & 63), 57, xN, 0); add(&tp, xRndX(), xRndY(26), REG); se(SE_KILL); } }
-        else if (r == 3) { boom(PX(bo.x) - 18, PX(bo.y)); boom(PX(bo.x) + 18, PX(bo.y)); bossPhase = 5; bo.f = 0; bo.pat = 1; xA = 0; }
+        else if (r == 3) { explSmall(ET_HORIZ); bossPhase = 5; bo.f = 0; bo.pat = 1; xA = 0; }
         return; }
     case 5: xHit(); if (bo.f >= 128) { bossPhase = 6; bo.f = 0; } return;
     case 6: {
@@ -155,7 +155,7 @@ static void mugetsuUpdate(void) {
             xA += (bo.f & 1023) >= 512 ? -3 : 3;
         }
         if (bo.f >= 3000) xRain(X, Y);
-        if (xHit() || bo.f >= 4000) { boom(PX(bo.x) - 18, PX(bo.y) - 18); boom(PX(bo.x) + 18, PX(bo.y) + 18); if (bo.hp < 0) bo.hp = 0; bossEnd(); }
+        if (xHit() || bo.f >= 4000) { if (bo.hp < 0) bo.hp = 0; bossEnd(ET_NW_SE); }
         return; }
     default: bo.f++; if (bo.f < 96) bossDying(); else if (over) bo.f = 95; else xSisters();      // la partie continue : dialogue, puis l'autre soeur
     }
@@ -187,7 +187,7 @@ static bool gHome(void) {
 }
 static u8 gPrep(void) {                         // 0 rien, 1 concentration, 2 premiere image, 3 tir, 4 fin
     const s16 f = bo.f; xORG(-13, -48);
-    if (f == 0x30) xRing(X, Y, 14); else if (f == 0x32 || f == 0x34) xRing(X, Y, 9); else if (f == 0x40) circAdd(X, Y, FALSE, 3);
+    if (f == 0x30) xRing(X, Y, 15); else if (f == 0x32 || f == 0x34) xRing(X, Y, 9); else if (f == 0x40) circAdd(X, Y, FALSE, 3);
     if (f <= 8) { if (f == 8) bo.pat = 2; return 0; }
     if (f < 80) { if (f == 32) se(SE_CHARGE); bo.pat = stageT & 1 ? 6 : 2; return 1; }
     bo.pat = 4; return f == 80 ? 2 : f < 144 ? 3 : 4;
@@ -245,7 +245,7 @@ static void gLaser(void) {
     const u8 i = min((gl.r + 3) / 6, 11); if (i && i != gl.i) { gl.i = i; DMA_queueDma(DMA_VRAM, (void*)(st0->extra + (X_LAS + (i - 1) * 45) * 8), T_XLAS * 32, 45 * 16, 2); }
     const s16 dx = px - PX(gl.x), w = (gl.r - min(gl.r >> 2, 16)) * 7 / 12; if (py >= PX(gl.y) + gl.r * 7 / 24 && dx >= -w && dx <= w) touch = TRUE;
 }
-static void gNext(bool to) { static const s16 H[4] = {12700, 8900, 5500, 3000}; phaseWon(to, 100); nextPhase(H[bossPhase - 2]); bo.mode = 255; xTX = SP(192); }
+static void gNext(bool to) { static const s16 H[4] = {12700, 8900, 5500, 3000}; phaseWon(to, 100, bossPhase == 2 ? ET_CIRCLE : ET_HORIZ); nextPhase(H[bossPhase - 2]); bo.mode = 255; xTX = SP(192); }
 static void gengetsuUpdate(void) {
     gLaser();
     switch (bo.dying ? 99 : bossPhase) {
@@ -254,7 +254,7 @@ static void gengetsuUpdate(void) {
         bo.hpEnd = -1; xHit(); bo.hp = 18700; if (bo.f > 128) { bo.hpEnd = 14700; bossPhase = 1; bo.f = 0; se(SE_BOMB); wipeInit(); }
         return;
     case 1:
-        xHit(); if (bo.f < 64) { if (!(bo.f & 3)) wipeStep(bo.f >> 2); return; }
+        xHit(); if (bo.f < 64) { if (!(bo.f & 3)) wipe4(bo.f >> 2); return; }
         bgBoss(); bossPhase = 2; bo.mode = 0; bo.f = 0; bo.seen = 0; return;
     case 2: case 3: case 4: case 5:
         if (bo.mode != 255) gFire();
@@ -268,7 +268,7 @@ static void gengetsuUpdate(void) {
     case 6: bo.f++; if (gHome()) { bossPhase = 7; bo.f = 32; } return;
     case 7:
         bo.pat = 0; if (!(stageT & 7)) { oFire(BST_16, G_RING, rnd(), 16 + (rnd() & 63), 76, 16, 0); add(&tp, xRndX(), xRndY(26), REG); se(SE_KILL); }
-        if (bo.f >= 1500 || xHit()) { phaseWon(bo.f >= 1500, 100); nextPhase(0); gOff = 16; xA = 0; }
+        if (bo.f >= 1500 || xHit()) { phaseWon(bo.f >= 1500, 100, ET_VERT); nextPhase(0); gOff = 16; xA = 0; }
         return;
     case 8:
         if (bo.f <= 3000) {                     // deux roues d'eventails, deux grappes qui s'ecartent
@@ -283,7 +283,7 @@ static void gengetsuUpdate(void) {
             bo.pat = stageT & 1 ? 6 : 2;
             if (!(stageT & 3)) { oFire(random() & 1 ? BST_PELLET : BST_16, G_RING, rnd(), 100, 57, 32, 0); add(&tp, xRndX(), xRndY(26), REG); se(SE_KILL); }
         }
-        if (xHit() || bo.f >= 5000) { boom(PX(bo.x) - 18, PX(bo.y) - 18); boom(PX(bo.x) + 18, PX(bo.y) + 18); if (bo.hp < 0) bo.hp = 0; bossEnd(); }
+        if (xHit() || bo.f >= 5000) { if (bo.hp < 0) bo.hp = 0; bossEnd(ET_NW_SE); }
         return;
     default: bo.f++; if (bo.f == 32) gl.on = 0; bossDying();
     }
@@ -304,7 +304,7 @@ static void xLine(s16 x, u16 y, bool bleu) {    // trait vertical dans le plan A
 }
 static void xLaser(void) {                      // par-dessus le boss, comme l'original
     if (!gl.on) return; const s16 x = PX(gl.x), y = PX(gl.y); if (gl.on == 1) { xLine(x, y, FALSE); return; } if (!gl.i) return;
-    const u16 t = TA(3, T_XLAS), v = t | 0x800;
+    const u16 t = TA(2, T_XLAS), v = t | 0x800;
     spr(x - 40, y, SZ(4, 4), t); spr(x - 8, y, SZ(1, 4), t + 16); spr(x + 8, y, SZ(4, 4), v); spr(x, y, SZ(1, 4), v + 16);
     spr(x - 40, y + 32, SZ(4, 1), t + 20); spr(x - 8, y + 32, SZ(1, 1), t + 24); spr(x + 8, y + 32, SZ(4, 1), v + 20); spr(x, y + 32, SZ(1, 1), v + 24);
     for (s16 h = y + 40; h < 224; h += 32) { spr(x - 40, h, SZ(4, 4), t + 25); spr(x - 8, h, SZ(1, 4), t + 41); spr(x + 8, h, SZ(4, 4), v + 25); spr(x, h, SZ(1, 4), v + 41); }
@@ -314,13 +314,13 @@ static bool xBig(void) {
     if (bo.kind == B_MID) { if (bo.y > SP(-16) && bo.x > SP(-16) && bo.x < SP(392)) spr(x - 12, y - 12, SZ(3, 3), TA(2, t + ((stageT & 15) >> 2) * 9)); return TRUE; }
     if (bo.dying && bo.f >= 32) return FALSE;
     if (bo.kind == B_GENGETSU) xLaser();
-    if (xBar && !(xBar < 31 && (frame & 1))) for (u16 i = 0; i < 9; i++) spr(x - 36 + (i % 3) * 24, y - 36 + (i / 3) * 24, SZ(3, 3), TA(3, T_ENEMY + i * 9));
-    if (bo.pat == 255 || (bo.hurt && (frame & 1))) return TRUE;
+    if (xBar && !(xBar < 31 && (frame & 1))) for (u16 i = 0; i < 9; i++) spr(x - 36 + (i % 3) * 24, y - 36 + (i / 3) * 24, SZ(3, 3), TA(2, T_ENEMY + i * 9));
+    if (bo.pat == 255) return TRUE; const u16 sil = SILH(hurtSil());
     if (bo.kind == B_MUGETSU) {
-        const s16 l = x - 24, h = y - 36; const u16 a = TA(3, t);
+        const s16 l = x - 24, h = y - 36; const u16 a = TA(2, t) | sil;
         spr(l, h, SZ(4, 4), a); spr(l + 32, h, SZ(2, 4), a + 16); spr(l, h + 32, SZ(4, 4), a + 24); spr(l + 32, h + 32, SZ(2, 4), a + 40); spr(l, h + 64, SZ(4, 1), a + 48); spr(l + 32, h + 64, SZ(2, 1), a + 52); return TRUE;
     }
-    const s16 l = x - 30, h = y - 36; const u16 a = TA(3, t), b = TA(3, T_XBAS);
+    const s16 l = x - 30, h = y - 36; const u16 a = TA(2, t) | sil, b = TA(2, T_XBAS) | sil;
     if (!gAmp) { for (u16 i = 0; i < 4; i++) spr(l + (i & 1) * 32, h + (i >> 1) * 32, SZ(4, 4), a + i * 16); spr(l, h + 64, SZ(4, 1), b); spr(l + 32, h + 64, SZ(4, 1), b + 4); return TRUE; }
     gA += 4; const u16 st = (14 * 256) / max(80 - gAmp, 16); u16 q = gA;      // neuf bandes de 8 lignes, decalees selon un sinus
     for (u16 i = 0; i < 9; i++, q += st) { const s16 d = (sin_tab[(u8)q] * gAmp * 7 / 12) >> 8; const u16 v = i < 8 ? a + i * 8 : b; spr(l + d, h + i * 8, SZ(4, 1), v); spr(l + d + 32, h + i * 8, SZ(4, 1), v + 4); }

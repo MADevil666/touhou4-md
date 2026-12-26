@@ -28,7 +28,7 @@ static void mid3Update(void) {
     if (bo.mode < 4) mid3Shoot(f);
     else {
         if (m3N < 12) {
-            if (f == 64 || f == 66 || f == 68) gatherAdd(bo.x, bo.y, SP(64), 8, 2, f == 64 ? 7 : 9, NULL);
+            if (f == 64 || f == 66 || f == 68) gatherAdd(bo.x, bo.y, SP(64), 8, 2, f == 64 ? 15 : 9, NULL);
             if (f == 64) bo.vx = bo.vy = 0;
             if (f == 68) { bo.f = 0; bo.mode = m3N & 3; bo.pat = 0; }
         }
@@ -65,7 +65,7 @@ static void scythe(void) {
 }
 static void scytheDraw(void) {                  // quatre images, les deux dernieres sont les premieres retournees
     if (!sOn || sX < 0 || sX >= SP(384) || sY < 0 || sY >= SP(368)) return;
-    const u16 k = (stageT >> 1) & 3, r = k & 2, t = TA(3, T_FAUX + (k & 1) * 20) | (r ? 0x1800 : 0); const s16 x = PX(sX) - 20, y = PX(sY) - 16;
+    const u16 k = (stageT >> 1) & 3, r = k & 2, t = TA(2, T_FAUX + (k & 1) * 20) | (r ? 0x1800 : 0); const s16 x = PX(sX) - 20, y = PX(sY) - 16;
     spr(x + (r ? 8 : 0), y, SZ(4, 4), t); spr(x + (r ? 0 : 32), y, SZ(1, 4), t + 16);
 }
 // ------------------------------------------------------------------ Elly ; bossPhase 1 : invincible, le lac envoie ses ennemis ; 3 a 7 : cinq series de motifs, bo.hp ne remonte pas entre elles
@@ -76,7 +76,7 @@ static void eMove(void) {                       // aller-retour vers le bas a ga
 }
 static u8 ePrep(u16 f) {                        // concentration : 0 = le motif peut commencer, 2 = premiere image
     if (f > 32) return 0;
-    if (f == 1 || f == 8 || f == 16) { const u8 c = f == 1 ? 14 : 7; gatherAdd(bo.x, bo.y, SP(192), 8, -2, c, NULL); gatherAdd(bo.x, bo.y, SP(192), 8, 2, c, NULL); if (f == 16) circAdd(bo.x, bo.y, FALSE, 3); }
+    if (f == 1 || f == 8 || f == 16) { const u8 c = f == 1 ? 15 : 7; gatherAdd(bo.x, bo.y, SP(192), 8, -2, c, NULL); gatherAdd(bo.x, bo.y, SP(192), 8, 2, c, NULL); if (f == 16) circAdd(bo.x, bo.y, FALSE, 3); }
     return f == 32 ? 2 : 1;
 }
 static void eEnd(void) { bo.mode = 255; bo.f = 0; }
@@ -128,8 +128,8 @@ static void eNext(void) {                       // motif suivant ; chaque serie 
     static const u8 M[5] = {1, 3, 3, 3, 3}, B[5] = {0, 0, 2, 4, 5}, N[5] = {8, 16, 24, 32, 40}; const u8 s = bossPhase - 3;
     bo.seen++; bo.f = 0; bo.mode = B[s] + (bo.seen & M[s]);
     if (bo.seen < N[s]) return;
-    if (s == 4) { bossEnd(); beaten = 0; return; }
-    phaseWon(TRUE, 0); eSerie(); bo.hp = 6000 - 1500 * (s + 1);
+    if (s == 4) { sparkRing(bo.x, bo.y, 8); bossEnd(ET_VERT); beaten = 0; return; }
+    phaseWon(TRUE, 0, s); eSerie(); bo.hp = 6000 - 1500 * (s + 1);
 }
 static void ellyUpdate(void) {
     u16 f = bo.f;
@@ -155,8 +155,8 @@ static void ellyUpdate(void) {
         else if (bo.mode == 0 || bo.mode == 2 || bo.mode == 4) eWalk(f, bo.mode == 4 ? 2 : 1); else if (bo.mode == 6 || bo.mode == 8) eWalk(f, 2); else eStand(f);
         if (bo.dying) return;
         bo.f++; hurtBoss(&bo, TRUE);
-        if (bo.hp <= 0) { boom(PX(bo.x), PX(bo.y) - 18); boom(PX(bo.x), PX(bo.y) + 18); sparkRing(bo.x, bo.y, 2); bossEnd(); }
-        else if (bo.hp <= bo.hpEnd) { phaseWon(FALSE, 10); eSerie(); }
+        if (bo.hp <= 0) { sparkRing(bo.x, bo.y, 8); bossEnd(ET_VERT); }
+        else if (bo.hp <= bo.hpEnd) { phaseWon(FALSE, 10, bossPhase - 3); eSerie(); }
         return;
     default: bo.f++; bossDying();
     }

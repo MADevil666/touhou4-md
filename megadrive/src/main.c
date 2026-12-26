@@ -16,7 +16,8 @@
 #define TA(pal,t) (((pal) << 13) | (t))
 #define SZ(w,h) ((((w) - 1) << 2) | ((h) - 1))
 enum { GREEN, RED, BLUE, PALE };
-enum { SMALL, ROUND, RING };
+enum { SMALL, ROUND, RING, JAUNE };              // petite, pleine, cerclee, petite jaune
+#define SILH(hurt) ((hurt) ? 0x2000 : 0)         // de la palette 2 a la 3, toute blanche : silhouette d'une cible touchee
 // boulettes orientees (kunai, traits, dards) : sprites 8x8 ; type = 0x8000 | famille << 7 | direction << 2, position dans dir_tab
 #define NDIRK 2                                  // familles de kunais utilisees : D_BLUE et D_YELLOW
 enum { D_BLUE, D_YELLOW, D_LIBRE1, D_LIBRE2, LASER, UNSEEN = 8, CROSS, STAR5 };         // LASER + palette : troncon de laser
@@ -37,7 +38,6 @@ typedef struct Shot { u16 x, y; s16 vx, vy; u16 attr; u8 dmg, type, age, ang; u1
 void shots_move(Shot* s, Shot** row, u16* count);
 u32 shots_draw(Shot* s, u32 n, VDPSprite* sat, u32 index, u32 cel, u32 stride);
 typedef struct { s16 x, y, vx, vy; u8 type, on; } Item;       // 1/16 px PC-98 ; on = 2 : attire vers le joueur
-typedef struct { s16 x, y; u8 t, on; } Boom;
 enum { I_POWER, I_POINT, I_DREAM, I_BIGPOWER, I_BOMB, I_1UP, I_FULLPOWER };      // memes numeros que TH04
 enum { REIMU, MARISA };
 typedef struct {            // modele de tir PC-98
@@ -51,7 +51,6 @@ typedef struct {            // ennemi, unites PC-98
 #define NE 32
 #define NS 68
 #define NI 40
-#define NB 10
 #define NY 240                      // boulettes "jeunes", en deceleration
 static u16 maxB = MAX_BULLETS;                   // limite de MDT5. Hard et Lunatic : 240 en tout, pour rester jouable
 static Bullet bullets[MAX_BULLETS + 1], young[NY + 1];
@@ -65,8 +64,8 @@ static u8 pic, picStep, toneLock; static u16 pubB = VR_B, bbN; static const u32*
 static void picOff(void);
 #define MAPROW0 (mapP + 2)                    // ligne de garde ; lignes visibles 1..28
 BulletCtx ctx;
-static Enemy en[NE]; static Shot shots[NS]; static Item items[NI]; static Boom booms[NB];
-static u16 enHi, itHi, bmHi;                    // rien de vivant a partir de cet indice : evite de parcourir des tableaux vides
+static Enemy en[NE]; static Shot shots[NS]; static Item items[NI];
+static u16 enHi, itHi;                    // rien de vivant a partir de cet indice : evite de parcourir des tableaux vides
 u16 lives;
 static u16 lastV;
 static s16 px, py; static u16 bombs, bombT, graze, frame, shotPhase;
@@ -78,13 +77,13 @@ u16 inv, power, stageT, testJump;               // testJump : ecrit par le scrip
 #define BOMB_INV 255
 #define BOMB_CLEAR 192
 u16 chr, shotType, dream, points, extN; static u16 points0, graze0;          // compteurs au debut du niveau
-static u16 others, over, paused, flash, kills, moveCel; u16 triche;      // triche : invincible (haut haut bas bas gauche droite gauche droite au menu principal)
+static u8 demoN; static u16 others, over, quitG, flash, kills, moveCel; u16 triche;      // triche : invincible (haut haut bas bas gauche droite gauche droite au menu principal)
 static u32 score; static u16 joy, joyOld;
 #define CONTINUES 3
 #define EXTRA 6                                 // niveau Extra : partie a part, sans continue
 u16 contN;                                      // continues utilises (dernier chiffre du score, comme dans TH05)
 static struct { u16 miss, bombs, gone, killed, spawned, got, pts, ptsMax; u32 frames, slow, best, stage[N_STAGES]; u16 std; } res;      // statistiques pour le bilan final
-volatile u16 dbg[8];                            // charge, boulettes, sprites, conflits, image, images perdues, -, phase
+volatile u16 dbg[9];                            // charge, boulettes, sprites, conflits, image, images perdues, -, phase
 
 // ------------------------------------------------------------------ outils
 static VDPSprite* sp; static u16 spi;
@@ -131,12 +130,12 @@ static u8 rnd(void) { return random() >> 3; }
 
 // ------------------------------------------------------------------ boulettes (formes, nuages, listes)
 extern volatile u16 stageN;
-static u16 pellet = KIND(SMALL, PALE);            // petites boulettes
+static u16 pellet = KIND(SMALL, BLUE);            // petites boulettes
 static inline u16 dirKind(u16 kind, u8 a) { return (kind & 0x8400) == 0x8000 ? (kind & 0xFF80) | (((u8)(a + 3) >> 3) << 2) : kind; }      // choisit l'image selon l'angle, comme bullet_patnum_for_angle() ; croix et etoile (bit 10) n'ont pas d'orientation
 static u16 kindOf(u8 p) {                       // numero d'image de TH04 -> forme et couleur
     if (p >= 76) return p < 92 ? DIRK(D_BLUE) : DIRK(D_YELLOW);
-    static const u16 K[11] = {KIND(ROUND, PALE), KIND(ROUND, RED), KIND(ROUND, GREEN), KIND(ROUND, BLUE), DIRK(STAR5), KIND(RING, BLUE), KIND(SMALL, PALE), DIRK(CROSS), KIND(SMALL, PALE), KIND(RING, PALE), KIND(RING, PALE)};
-    return p < 52 || p > 62 ? KIND(ROUND, PALE) : K[p - 52];
+    static const u16 K[11] = {KIND(RING, PALE), KIND(RING, RED), KIND(RING, GREEN), KIND(RING, BLUE), DIRK(STAR5), KIND(ROUND, BLUE), KIND(JAUNE, RED), DIRK(CROSS), KIND(SMALL, PALE), KIND(ROUND, PALE), KIND(ROUND, PALE)};      // 62 : le coeur au centre ne tiendrait pas dans 8 pixels
+    return p < 52 || p > 62 ? KIND(RING, PALE) : K[p - 52];
 }
 // Nuages d'apparition de TH05 (spawn 2 ou 0x12 : vers l'avant ; 3 ou 0x13 : en arriere). Les boulettes sont calculees au tir mais attendent 17 images, sans collision ni frolement ; elles arrivent
 // avancees de 6 pas (un pas entier puis 15 tiers) ou reculees de 3 (8 en arriere). Un seul nuage dessine par tir au lieu d'un par boulette. Tout attend le meme temps : deux files tournantes suffisent
@@ -147,9 +146,9 @@ typedef struct { u8 age, n, col, hide; s16 x, y, dx, dy; } Cloud;      // col : 
 static Fog fog[NF]; static u16 fogR, fogW, fogN; static Cloud cg[NCG]; static u16 cgR, cgN; static Cloud* fogG; static s16 fogAdv;
 #define NBUL (ctx.count + ny + fogN)
 // Boulettes effacees (bombe, changement de phase) : comme TH05, elles continuent sur leur lancee et se dissolvent en 16 images. Elles restent dans leur tableau, libre tant que clearT dure ; dessin dans le plan A, au pas de 8 pixels
-static u16 clearT; static u16 decN, decT;
+static u16 clearT; static u16 decN, decT; static u8 zapOn; static void zapNums(void);
 static __attribute__((noinline)) void decStart(void) {
-    decN = ctx.count; decT = 16;
+    decN = ctx.count; decT = 16; zapOn = 0;
     for (u16 i = 0; i < ny && decN < MAX_BULLETS; i++) bullets[decN++] = young[i];
     for (u16 i = fogR, n = fogN; n-- && decN < MAX_BULLETS;) { bullets[decN++] = fog[i].b; if (++i == NF) i = 0; }
 }
@@ -161,21 +160,37 @@ static void decDraw(void) {
         u16 x = b->x += b->vx, y = b->y += b->vy; x -= FX(4); y -= FX(4); if (x >= FX(224) || y >= FX(224)) continue;
         u16* m = m0 + ((y >> 4) & 0x3E0) + (x >> 9); if (!*m) *m = b->tab == pl ? a0 : a1;
     }
+    if (!decT && zapOn) zapNums();
 }
 // Cercles fins de TH05 (circles_add_growing, circles_add_shrinking) : 17 images, rayon de 4 a 132 pixels PC-98 ; en pointilles dans le plan A, sans sprite. Une tuile, retournee, donne un pas de 4 pixels
-#define NCI 4
-#define T_CDOT 10                                // tuile systeme inutilisee ; couleur 14 : bleu pale (9) en palette 2, chair (13) en palette 3
-static const u32 cDot[8] = {0, 0x0EE00000, 0x0EE00000, 0, 0, 0, 0, 0};
+// Trait plein (gen/th04.py) quand la place des fonds de boss le permet, sinon pointilles
+#define NCI 12
+#define T_CDOT 10                                // point de 2 pixels, tuile systeme inutilisee ; couleur 7 : bleu pale (9) en palette 1, blanc en palette 3
+#define T_CDOTS 2008                             // les memes, autres couleurs : 14, 13, 2, 3, 8, 9, 12
+#define T_GDOTS 1994                             // points pleins de 5 pixels : couleurs 13, 7, 12 ; puis "x2" ; places libres apres T_ICONS
+#define T_X2 1997
+#define T_ARC (T_BOSSBG + 364)                   // deux places de 20 tuiles, au bout de celle des fonds de boss
+static const u8 dotC[16] = {0, 0, 2, 3, 0, 0, 0x81, 0x80, 0x41, 7, 4, 5, 0x45, 0, 6, 0xC7};      // couleur PC-98 -> tuile (7 = T_CDOT, sinon T_CDOTS + n) et palette (0x40 : 2, 0xC0 : 3, sinon 1)
+static u16 dotAt(u8 c) { const u8 v = dotC[c], t = v & 15; return 0x8000 | ((v & 0xC0) == 0xC0 ? 0x6000 : (v & 0xC0) == 0x40 ? 0x4000 : 0x2000) | (t == 7 ? T_CDOT : T_CDOTS + t); }
+static void dotTiles(void);
 static struct { u8 t, grow; u16 at; s16 x, y; } circ[NCI]; static s8 cPt[17][10][2];
-static __attribute__((noinline)) void circAdd(s16 X, s16 Y, bool grow, u8 pal) { for (u16 i = 0; i < NCI; i++) if (!circ[i].t) { circ[i].t = 17; circ[i].grow = grow; circ[i].at = 0x8000 | TA(pal, T_CDOT); circ[i].x = PX(X); circ[i].y = PX(Y); return; } }
+static __attribute__((noinline)) void circAdd(s16 X, s16 Y, bool grow, u8 pal) { for (u16 i = 0; i < NCI; i++) if (!circ[i].t) { circ[i].t = 17; circ[i].grow = grow; circ[i].at = 0x8000 | TA(pal == 3 ? 3 : 1, 0); circ[i].x = PX(X); circ[i].y = PX(Y); return; } }
 extern const u16 cx_tab[224], cy_tab[224];       // voir bullets.s
 static inline void cDotAt(u8* m0, u16 x, u16 y, u16 at) { if (x < 224 && y < 224) { u16 v = cx_tab[x] | cy_tab[y], *m = (u16*)(m0 + (s16)(v & 0x7FE)); if (!*m) *m = at | (v & 0x1800); } }
 #define DOT4(X, Y, a, b) { cDotAt(m0, (X) + (a), (Y) + (b), at); cDotAt(m0, (X) - (b), (Y) + (a), at); cDotAt(m0, (X) - (a), (Y) - (b), at); cDotAt(m0, (X) + (b), (Y) - (a), at); }      // les quatre points d'un quart de tour a l'autre
-static void circDraw(void) {
-    u8* const m0 = (u8*)(MAPROW0 + 32);
+static void arcCell(s16 c, s16 r, u16 at) { if ((u16)c < 28 && (u16)r < 28) { u16* m = MAPROW0 + 32 + (r << 5) + c; if (!*m) *m = at; } }
+static NO_INLINE void circDraw(void) {
+    u8* const m0 = (u8*)(MAPROW0 + 32); u8 wk[2] = {255, 255}; const bool plein = !pic && bbN <= 364;
     for (u16 i = 0; i < NCI; i++) if (circ[i].t) {
         u16 k = --circ[i].t; if (circ[i].grow) k = 16 - k;
-        const s8* p = cPt[k][0]; const s16 X = circ[i].x, Y = circ[i].y; const u16 at = circ[i].at;
+        const s16 X = circ[i].x, Y = circ[i].y; const u16 w = !plein ? 2 : wk[0] == k || wk[0] == 255 ? 0 : wk[1] == k || wk[1] == 255 ? 1 : 2;
+        if (w < 2) {
+            const u16 o = arc_off[k], n = arc_off[k + 1] - o, t = T_ARC + w * 20; if (wk[w] == 255) { wk[w] = k; DMA_queueDma(DMA_VRAM, (void*)(arc_tiles + o * 8), t * 32, n * 16, 2); }
+            const s16 cx = (X + 4) >> 3, cy = (Y + 4) >> 3; const u8* c = arc_cell + o * 2; u16 a = circ[i].at | t;
+            for (u16 j = n; j--; c += 2, a++) { const s16 x = c[0], y = c[1]; arcCell(cx + x, cy + y, a); arcCell(cx - 1 - x, cy + y, a | 0x800); arcCell(cx + x, cy - 1 - y, a | 0x1000); arcCell(cx - 1 - x, cy - 1 - y, a | 0x1800); }
+            continue;
+        }
+        const s8* p = cPt[k][0]; const u16 at = circ[i].at | T_CDOT;
         for (u16 n = 2 + (k >> 1); n--; p += 2) {
             s16 a = p[0], b = p[1];
             DOT4(X, Y, a, b)
@@ -183,7 +198,7 @@ static void circDraw(void) {
     }
 }
 static void fogClear(void) { fogR = fogW = fogN = cgR = cgN = 0; fogG = NULL; }
-static u8 cloudCol(u16 kind) { if (kind == pellet) return 0; if (kind & 0x8000) { u16 f = (kind >> 7) & 15; return f == STAR5 ? 2 : 1; } return ((kind >> 9) & 3) == RED ? 2 : 1; }
+static u8 cloudCol(u16 kind) { if (kind == pellet) return 0; if (kind & 0x8000) return ((kind >> 7) & 15) == D_BLUE ? 1 : 2; const u16 c = (kind >> 9) & 3; return c == GREEN || c == BLUE ? 1 : 2; }      // bleu : 54, 55, 57 et traits bleus ; rouge : tout le reste
 static void fogOpen(s16 x, s16 y, u8 sp, u16 kind) {     // sp : 2 ou 3 ; file pleine : tir immediat
     fogG = NULL; decN = 0; if (cgN >= NCG) return;
     u16 w = cgR + cgN; if (w >= NCG) w -= NCG;
@@ -290,7 +305,6 @@ static void youngUpdate(void) {                 // une boulette sur deux a chaqu
     }
 }
 static const StageData* st0;                    // niveau en cours
-static void boom(s16 x, s16 y) { for (u16 i = 0; i < NB; i++) if (!booms[i].on) { booms[i] = (Boom){x, y, 0, 1}; if (i >= bmHi) bmHi = i + 1; break; } }
 volatile u16 stageN;                            // niveau en cours, lu aussi par les tests
 static void vel(s16* vx, s16* vy, u8 a, u16 speed) { *vx = (mul16(sin_tab[a + 64], (s16)speed)) >> 8; *vy = (mul16(sin_tab[a], (s16)speed)) >> 8; }
 static u8 rank; static void add(const Tmpl* t, s16 X, s16 Y, u8 mode);
@@ -406,8 +420,9 @@ static void spawnEnemy(const Wave* w) {
 }
 // Impacts de TH04 : un tir qui touche laisse une image de 12 trames, propre au personnage et au type de tir, au sixieme de sa vitesse ; une etincelle un tir sur deux. Etincelles aussi au frolement et a la mort d'un ennemi
 #define NHIT 16
-#define NSPK 20
-typedef struct { u8 age, k; s16 x, y, vx, vy; } Fx; static Fx hits[NHIT], spk[NSPK]; static u8 hitI, spkI, hitAlt;
+#define NSPK 20                                  // etincelles isolees : sprites ; NRSPK : la couronne des defaites, en points dans le plan A
+#define NRSPK 48
+typedef struct { u8 age, k; s16 x, y, vx, vy; } Fx; static Fx hits[NHIT], spk[NSPK]; static u8 hitI, spkI, hitAlt; static struct { u8 age; s16 x, y, vx[NRSPK], vy[NRSPK], dx[NRSPK], dy[NRSPK]; } rspk;
 static void spark(s16 x, s16 y, u8 a, u8 v) {    // 10.6, centre ; v : 0 lente (2 a 4 px), 1 moyenne (4 a 6), 2 rapide (8 a 10)
     if (dbg[0] > 88) return;                     // image precedente deja pleine : pas d'etincelle
     Fx* p = &spk[spkI]; if (++spkI == NSPK) spkI = 0; if (p->age) return;
@@ -419,8 +434,14 @@ static void killEnemy(Enemy* e) {
     if (e->item == 255) dropNext(e->x, e->y);      /* 254 = rien, 255 = suivant */ else if (e->item <= I_FULLPOWER) drop(e->x, e->y, e->item);
 }
 static u16 nShots, shotHalf; Shot* row[8];                            // tirs actifs de l'image, ranges par bandes de 32 pixels
-static __attribute__((noinline)) void sparkRing(s16 X, s16 Y, u8 v) {      // couronne d'etincelles des mini-boss : 20 au lieu de 48, remplace celles en cours
-    s16 x = FX(PX(X)), y = FX(PX(Y)); for (u16 i = 0; i < NSPK; i++) { u16 a = i * 13, k = v; Fx* p = &spk[i]; s16 vx = v72[a & 255].x, vy = v72[a & 255].y; if (k == 2) { vx <<= 1; vy <<= 1; } else if (k == 3) { vx *= 3; vy *= 3; } p->age = 1; p->x = x; p->y = y; p->vx = vx; p->vy = vy; }
+static NO_INLINE void sparkRing(s16 X, s16 Y, u8 v) {      // couronne de 48 etincelles (sparks_add_circle) ; v : pixels PC-98 par image
+    rspk.age = 1; rspk.x = FX(PX(X)); rspk.y = FX(PX(Y)); const s16 k = v * 112 / 3;
+    for (u16 i = 0; i < NRSPK; i++) { const u8 a = divu(i << 8, NRSPK); rspk.vx[i] = mul16(sin_tab[a + 64], k) >> 8; rspk.vy[i] = mul16(sin_tab[a], k) >> 8; rspk.dx[i] = rspk.dy[i] = 0; }
+}
+static NO_INLINE void rspkDraw(void) {
+    if (!rspk.age) return; if (++rspk.age > 40) { rspk.age = 0; return; }
+    u8* const m0 = (u8*)(MAPROW0 + 32); const u16 at = dotAt(12), g = divu(mulu(rspk.age * (rspk.age - 1), 7), 6); const u16 X = rspk.x, Y = rspk.y + g; s16 *dx = rspk.dx, *dy = rspk.dy, *vx = rspk.vx, *vy = rspk.vy;      // pesanteur : 1/16 pixel PC-98 par image
+    for (u16 i = NRSPK; i--;) { const u16 x = (s16)(X + (*dx++ += *vx++)) >> 6, y = (s16)(Y + (*dy++ += *vy++)) >> 6; cDotAt(m0, x, y, at); }
 }
 static void hitFx(const Shot* s) {
     s16 x = (s16)s->x - FX(4), y = (s16)s->y - FX(4); if (++hitAlt & 1) spark(x, y, rnd(), 2);
@@ -437,6 +458,7 @@ static void hitsDraw(void) {                     // devant le boss et les ennemi
 }
 static void fxDraw(void) {                       // en dernier : ne prend que les sprites restants
     static const u8 SC[8] = {0, 1, 2, 3, 1, 2, 3, 4};
+    rspkDraw();
     for (Fx* p = spk + (frame & 1); p < spk + NSPK; p += 2) if (p->age) {      // etincelles : une sur deux par image, avec un pas double
         s16 x = p->x += p->vx << 1, y = p->y += p->vy << 1; u8 g = p->age += 2;
         if ((u16)(x + FX(4)) >= FX(232) || (u16)(y + FX(4)) >= FX(232) || g > 40) { p->age = 0; continue; }
@@ -485,7 +507,7 @@ static __attribute__((noinline)) void enemiesRun(void) {
             u16 d = hitZako(x, y, ry) + bomb + (beam ? beamHit(x, y, 9, 7) : 0);
             if (d) {
                 PTS(d); if (e->hp == -2) se(SE_CLANK);
-                else { if (d >= (u16)e->hp) { killEnemy(e); continue; } e->hp -= d; }
+                else { if (d >= (u16)e->hp) { killEnemy(e); continue; } e->hp -= d; e->cel |= 0x80; }      // bit 7 : touche, blanc a la prochaine image
             }
         }
         if ((st == 3 || (e->autofire && ++e->afcur >= e->afint)) && e->y < SP(304) && ((u16)(e->x - X + SP(48)) >= SP(96) || (u16)(e->y - Y + SP(48)) >= SP(96))) { e->afcur = 0; eShoot(e); }
@@ -504,30 +526,35 @@ Boss bo; u16 bossPhase; static Tmpl tp; static s16 hitRx, hitRy;      // demi-ci
 static void hurtBoss(Boss* b, bool hittable) {
     s16 x = PX(b->x), y = PX(b->y); u16 d = hitShots(x, y, hitRx, hitRy) + bombHits();
     if (bombT && b->kind != B_MID) d >>= 2; d += beamHit(x, y, hitRx, hitRy); PTS(d);      // degats divises par 4 pendant une bombe ; chaque point de degat vaut 10 points
-    b->hurt = d != 0; if (d) se(hittable ? SE_HIT : SE_CLANK); if (hittable) b->hp -= d;
+    b->hurt = hittable && d; if (d) se(hittable ? SE_HIT : SE_CLANK); if (hittable) b->hp -= d;
 }
+static bool hurtSil(void) {                     // Yuuka 6 et Gengetsu : une image touchee sur deux seulement
+    static u8 n; return bo.hurt && ((bo.kind != B_YUUKA6 && bo.kind != B_GENGETSU) || (++n & 1));
+}
+#include "explosion.h"
 static bool won;                                // la phase s'est terminee par les tirs, pas au temps
-static void phaseWon(bool to, u16 units) {       // cinq objets et des points a chaque changement de phase
-    boom(PX(bo.x) - 14, PX(bo.y) - 14); boom(PX(bo.x) + 14, PX(bo.y) + 14); won = !to; if (to) return;
+static void phaseWon(bool to, u16 units, u8 type) {       // cinq objets et des points a chaque changement de phase
+    explSmall(type); won = !to; if (to) return;
     bonusUnits(units, 1280, bo.x, bo.y);
     for (u16 i = 0; i < 5; i++) drop(bo.x - SP(64) + (random() & 2047), bo.y - SP(64) + (random() & 2047), power >= POWER_MAX ? I_POINT : i == 2 && power <= POWER_MAX - 5 ? I_BIGPOWER : I_POWER);
     clearBullets();
 }
-static void nextPhase(s16 hpEnd) { bo.hp = bo.hpEnd; bo.hpEnd = hpEnd; bo.f = 0; bo.mode = 0; bo.seen = 0; bossPhase++; se(SE_BLAST); }
+static void nextPhase(s16 hpEnd) { bo.hp = bo.hpEnd; bo.hpEnd = hpEnd; bo.f = 0; bo.mode = 0; bo.seen = 0; bossPhase++; }
 static u16 scSpeed, scEnd; static u8 slowMo, shake;                         // grande explosion : 64 images au ralenti (une sur deux), secousse de 12 images
 static void midEnd(u16 units) {
-    if (bo.hp <= 0) { zap(FALSE); bonusUnits(units, 1280, bo.x, bo.y); }
-    bossPhase = 9; bo.dying = 1; bo.f = 0; bo.hurt = 0; sparkRing(bo.x, bo.y, 2); se(SE_BIG); shake = 12; if (!scEnd) scSpeed = 4;
+    if (bo.hp <= 0) { zap(); bonusUnits(units, 1280, bo.x, bo.y); }
+    bossPhase = 9; bo.dying = 1; bo.f = 0; bo.hurt = 0; sparkRing(bo.x, bo.y, stageN ? 6 : 8); se(SE_BIG); shake = 12; if (!scEnd) scSpeed = 4;
 }
 static void bgStage(void); static u8 beaten;                               // faux si le dernier motif s'est termine au temps : pas de bonus
-static void bossEnd(void) { if (!bo.dying) { beaten = bo.hp <= 0; bossPhase++; bo.dying = 1; bo.f = 0; bo.hurt = 0; } }
+static void bossEnd(u8 type) { if (!bo.dying) { explSmall(type); beaten = bo.hp <= 0; bossPhase++; bo.dying = 1; bo.f = 0; bo.hurt = 0; } }
 static void bossDying(void) {                    // 32 images de petites explosions, puis la grande : boulettes converties et bonus
     static const u8 U[N_STAGES] = {10, 20, 40, 40, 60, 70, 200}; u16 f = bo.f;
-    if (f == 16) { boom(PX(bo.x), PX(bo.y) - 18); boom(PX(bo.x), PX(bo.y) + 18); }
-    if (f == 32) { shake = 12; slowMo = 1; flash = 10; se(SE_BIG); inv = 255; bgStage(); if (beaten) { zap(FALSE); bonusUnits(U[stageN], 1280, bo.x, bo.y); } }
+    static const u8 G[] = {[B_ORANGE] = ET_CIRCLE, [B_KURUMI] = ET_CIRCLE, [B_ELLY] = ET_HORIZ, [B_MARISA] = ET_SW_NE, [B_REIMU] = ET_SW_NE, [B_YUUKA5] = ET_SW_NE, [B_YUUKA6] = ET_SW_NE, [B_MUGETSU] = ET_SW_NE, [B_GENGETSU] = ET_HORIZ};
+    if (f == 16) explSmall(ET_VERT);
+    if (f == 32) { shake = 12; slowMo = 1; se(SE_BIG); inv = 255; bgStage(); explBig(G[bo.kind]); if (beaten) { zap(); bonusUnits(U[stageN], 1280, bo.x, bo.y); } }
     else if (f == 96) { slowMo = 0; bo.kind = B_NONE; over = 2; }
 }
-static u16 palS[64]; static void palStage(u16 n) { memcpy(palS, pal_all + n * 64, 128); }      // palette du niveau : trois couleurs changent de l'un a l'autre
+static u16 palS[64]; static u8 palK; static void palStage(u16 n) { memcpy(palS, pal_all + n * 64, 128); palK = 0; }      // palette du niveau : trois couleurs changent de l'un a l'autre
 static s16 scPix; static u16 pal0; static const u32* bgT; static void bgAlt(void), wipeInit(void), wipeStep(u16 k), bgBoss(void);      // bgT : tuiles du decor en place
 static void addTurnK(s16 x, s16 y, u8 a, u8 speed, s8 turn, u16 kind, u8 mode) {    // mouvements speciaux, un seul virage ou rebond
     if (!speed) return;
@@ -548,17 +575,27 @@ static void addTurn(s16 x, s16 y, u8 a, u8 speed, s8 turn, u16 kind) { addTurnK(
 #include "bossx.h"
 // ------------------------------------------------------------------ decor : sections du niveau
 static u16 scSub, scRow, scIdx, scMD; static u16 rowBuf[2][32];
+// Niveau 4 : le tapis, sombre au depart, s'eclaire deux fois du centre vers les bords a partir de l'image 1664 (stage4_render) ; toutes ses rangees sont pareilles
+static u16 tapRow[32]; static u8 tapK = 16;       // tapK : 0 a 15 pas de l'animation, 16 fini
+static u16 wipeMap[32][32] __attribute__((aligned(4)));      // copie du plan B : le decor du boss y remplace celui du niveau, case par case
+static void tapis(void) {
+    if (tapK >= 16 || stageT < 1664 || (stageT & 3)) return;
+    const u16* n = tapis_rows + (tapK < 8 ? 32 : 64); const s16 c = tapK++ & 7; if (!c) return;
+    for (s16 i = 0; i < 28; i++) { const s16 t = i < 2 ? 1 - i : i > 25 ? 49 - i : i - 2; if (t >= 13 - 2 * c && t <= 10 + 2 * c) tapRow[i] = n[i]; }      // deux bords en miroir
+    for (u16 r = 0; r < 32; r++) memcpy(wipeMap[r], tapRow, 64);
+    DMA_queueDma(DMA_VRAM, wipeMap, VR_B, 1024, 2);
+}
 static void bgRow(u16 r) {                      // rangee r (0 = bas de l'ecran initial)
     if (r >= st0->nSec * 5) return;
-    const u16* src = st0->rows + (st0->sections[r / 5] * 5 + 4 - r % 5) * 32; u16* d = rowBuf[r & 1]; memcpy(d, src, 64);      // deux rangees : la precedente attend peut-etre encore son transfert
+    const u16* src = st0->rows + (st0->sections[r / 5] * 5 + 4 - r % 5) * 32; u16* d = rowBuf[r & 1]; memcpy(d, tapK < 16 ? tapRow : src, 64);      // deux rangees : la precedente attend peut-etre encore son transfert
     DMA_queueDma(DMA_VRAM, d, VR_B + (((27 - r) & 31) << 6), 32, 2);
 }
 static void bgInit(void) {
-    scSub = scRow = scEnd = scMD = scPix = 0; scIdx = 4; scSpeed = 8;
+    scSub = scRow = scEnd = scMD = scPix = 0; scIdx = 4; scSpeed = 8; tapK = 16; if (stageN == 3) { tapK = 0; memcpy(tapRow, tapis_rows, 64); }
     for (u16 r = 0; r < 29; r++) { bgRow(r); DMA_flushQueue(); }
 }
 static void bgScroll(void) {                    // meme rythme que l'original, tuiles a l'echelle 1/2
-    scrollDelta = 0; if (scEnd) return;
+    tapis(); scrollDelta = 0; if (scEnd) return;
     scSub += scSpeed; scrollDelta = scSpeed; 
     if (scMD < (st0->nSec * 5 - 28) * 8 * 32) { scMD += scSpeed; u16 p = scMD >> 5; if ((p >> 3) != ((u16)scPix >> 3)) bgRow(28 + (p >> 3)); scPix = p; }
     if (scSub >= SP(16)) {
@@ -568,7 +605,6 @@ static void bgScroll(void) {                    // meme rythme que l'original, t
 }
 static void bgBoss(void) { wipeStep(16); }
 static void bgAlt(void) { picOff(); hard(); bgT = st0->alt; VDP_loadTileData(st0->alt, T_STAGE, st0->nBg, DMA); }      // arrivee du boss : les reflets prennent la couleur de fond
-static u16 wipeMap[32][32] __attribute__((aligned(4)));      // copie du plan B : le decor du boss y remplace celui du niveau, case par case
 static u16* wipeRow(u16 y) { return wipeMap[(y - (scPix >> 3)) & 31]; }
 static void wipeInit(void) {
     scEnd = 1; scPix &= ~7; bbT = st0->bossBg; bbN = st0->nBossBg; if (!pic || pic >= P_END) DMA_queueDma(DMA_VRAM, (void*)bbT, T_BOSSBG * 32, bbN * 16, 2);
@@ -583,13 +619,16 @@ static void wipeStep(u16 k) {                    // seize masques, puis le decor
 }
 #define T_ENX 1348                              // images d'ennemis au-dela de 28 : dans la troisieme place de boulettes orientees
 static void enemyTiles(void) {
-    hard(); VDP_loadTileData(st0->enemy, T_ENEMY, min(st0->nEnemy, 252), DMA); if (st0->nEnemy > 252) VDP_loadTileData(st0->enemy + 252 * 8, T_ENX, st0->nEnemy - 252, DMA); rayKey[0] = rayKey[1] = rayKey[2] = 0; VDP_loadTileData(gDot, T_GDOT, 1, CPU); VDP_loadTileData(cDot, T_CDOT, 1, CPU);
+    hard(); VDP_loadTileData(st0->enemy, T_ENEMY, min(st0->nEnemy, 252), DMA); if (st0->nEnemy > 252) VDP_loadTileData(st0->enemy + 252 * 8, T_ENX, st0->nEnemy - 252, DMA); rayKey[0] = rayKey[1] = rayKey[2] = 0; dotTiles();
 }
 static u16 pal1, tone;                    // couleurs 0 et 1 hors eclair ; eclaircissement general 0-8
-static u16 palBuf[64];
+static u16 palBuf[64]; static u8 palK, p3Blue;        // palK : teinte calculee dans palBuf ; p3Blue : silhouettes bleu pale (remanence de Reimu)
 static void setTone(u16 k) {
     if (k == tone || toneLock) return;
-    tone = k;
+    tone = k; p3Blue = 0;
+    if (!k) { pal1 = palS[1]; DMA_queueDma(DMA_CRAM, palS + 2, 4, 62, 2); return; }
+    if (k == palK) { palBuf[0] = pal0; for (u16 h = 1, c = pal0, o = 0; ; h += 4) { const u16 v = (c >> h) & 7; o |= (v + (((7 - v) * k) >> 3)) << h; if (h == 9) { palBuf[0] = o; break; } } pal1 = palBuf[1]; DMA_queueDma(DMA_CRAM, palBuf + 2, 4, 62, 2); return; }
+    palK = k;
     for (u16 i = 0; i < 64; i++) {
         u16 c = !i ? pal0 : palS[i], o = 0;
         for (u16 h = 1; h <= 9; h += 4) { u16 v = (c >> h) & 7; o |= (v + (((7 - v) * k) >> 3)) << h; }
@@ -606,7 +645,7 @@ static void bgStage(void) {                    // comme l'original : le decor du
 #include "boss4.h"
 static void loadStage(u16 n) {                  // tuiles, decor et palette d'un niveau
     bbN = 0; pic = toneLock = 0; pubB = VR_B; stageN = n; st0 = n == 3 ? stage4() : &stages[n]; palStage(n); bgT = st0->bg; hard(); VDP_loadTileData(st0->bg, T_STAGE, st0->nBg, DMA); enemyTiles();
-    PAL_setColors(0, palS, 64, CPU); pal0 = st0->pal0; pal1 = palS[1]; tone = 0; bgInit();
+    PAL_setColors(0, palS, 64, CPU); pal0 = st0->pal0; pal1 = palS[1]; tone = 0; p3Blue = 0; bgInit();
 }
 
 #include "boss5.h"      // niveaux 5 et 6
@@ -620,7 +659,8 @@ static const char* const rankName[5] = {"  EASY  ", " NORMAL ", "  HARD  ", "LUN
 static void respawn(void) { px = 112; py = 214; lockT = 32; clearT = 32; }      // revient par le bas, commandes bloquees
 // Le milieu du corps (sans ruban ni pointe de chapeau) tombe sur le point de collision, pose par pose : droit, gauche, droite
 static const s8 plDx[6] = {0, 0, 0, 0, 0, 0}, plDy[2] = {0, 0};
-static void playerSpr(void) { spr(px - 12 + plDx[chr * 3 + moveCel], py - 16 + plDy[chr], SZ(3, 4), TA(1, T_DYN)); }
+static bool plSil;                              // joueur invincible : silhouette blanche (palette 3) une image sur quatre
+static void playerSpr(void) { spr(px - 12 + plDx[chr * 3 + moveCel], py - 16 + plDy[chr], SZ(3, 4), TA(1, T_DYN) | (plSil ? 0x4000 : 0)); }
 static void hitPlayer(void) { missT = 40; lockT = 72; inv = 192; if (beamT > BEAM_END + 1) beamT = BEAM_END + 1; }              // 8 images pour se sauver avec une bombe
 static void die(void) {                         // la mort elle-meme, 8 images apres le contact
     u16 l = power >> 2; overflow = 0; missDrops(); power -= min(l, 16); se(SE_MISS); res.miss++; if (dream) dream--; if (playperf >= 22) playperf = 21; perf(-4); flash = 6;
@@ -628,6 +668,7 @@ static void die(void) {                         // la mort elle-meme, 8 images a
 static void missUpdate(void) {
     if (!missT) return;
     if (--missT == 32) die();
+    if (missT < 32 && lives) setTone(missT & 1 ? 4 : 0);      // l'image s'eclaircit une fois sur deux, sauf a la derniere vie
     if (missT) return;
     if (!lives && !over) { over = 1; scrollDelta = 0; nShots = 0; return; }
     if (lives && !over) lives--;
@@ -665,7 +706,7 @@ static void fireShots(void) {                   // cycle de 18 images, qui va to
 }
 static void moveShots(void) {
     if (beamT) beamT--;
-    shots_move(shots, row, &nShots); shotHalf = nShots > 26;      // beaucoup de tirs : une moitie seulement est dessinee a chaque image
+    shots_move(shots, row, &nShots); shotHalf = nShots > 26 && dbg[2] + (shotHalf ? nShots >> 1 : 0) > 72;      // une moitie seulement par image quand les 80 sprites ne suffisent pas
 }
 static void startBomb(void) {
     missT = lockT = 0;
@@ -699,37 +740,36 @@ static void dynTiles(void) {                    // images chargees a la volee : 
     if (stageN == EXTRA && bo.kind && xFrame()) return;
     if (!bo.kind || (bo.kind == B_MID && !bossPhase)) return;
     u16 c = bo.pat; const u32* src = st0->bossSpr;
-    if (bo.kind == B_MID) { if (bo.dying) { c = 0x80 | min(bo.f >> 4, 7); src = boom_spr; } else if (st0->midSpr) src = st0->midSpr; else c += kurCel(); }
-    else if (bo.dying && bo.f >= 32) { c = 0x80 | min((bo.f - 32) >> 3, 7); src = boom_spr; }
+    if (bo.kind == B_MID) { if (bo.dying) return; if (st0->midSpr) src = st0->midSpr; else c += kurCel(); }
+    else if (bo.dying && bo.f >= 32) { c = 0x80 | min((bo.f - 32) >> 3, 7); src = bo.kind == B_YUUKA5 || bo.kind == B_YUUKA6 || bo.kind == B_GENGETSU ? boom_spr3 : boom_spr; }      // boule triple au lieu de double (super_zoom)
     else if (bo.kind == B_KURUMI) c += kurCel();
     else if (bo.kind == B_ORANGE) c += bossPhase < 2 ? (stageT >> 2) & 1 : (stageT >> 2) & 3;
     c |= bo.kind << 8; if (c != curBo) { curBo = c; DMA_queueDma(DMA_VRAM, (void*)(src + (c & 127) * 512), (T_DYN + 12) * 32, 1024, 2); }
 }
 static void drawBig(void) {                     // cadre de 64x64 : quatre sprites de 32x32
     if (stageN == EXTRA && xBig()) return;
-    if ((bo.hurt && (frame & 1)) || (bo.kind == B_MID && !bossPhase) || (bigOff && (bo.kind == B_YUUKA5 || bo.kind == B_YUUKA6))) return;
-    const s16 x = PX(bo.x) - 32, y = PX(bo.y) - 32; const u16 t = TA(bo.kind == B_MID && !bo.dying && st0->midSpr ? 2 : 3, T_DYN + 12);
+    if ((bo.kind == B_MID && !bossPhase) || (bigOff && (bo.kind == B_YUUKA5 || bo.kind == B_YUUKA6))) return;
+    if (bo.kind == B_MID && bo.dying) { midRing(); return; }
+    const s16 x = PX(bo.x) - 32, y = PX(bo.y) - 32; const u16 t = TA(2, T_DYN + 12) | SILH(hurtSil());
     for (u16 i = 0; i < 4; i++) spr(x + (i & 1) * 32, y + (i >> 1) * 32, SZ(4, 4), t + i * 16);
 }
 static __attribute__((noinline)) void drawEnemies(void) {      // a part : dans draw(), GCC ralentissait le reste
     const u16 tE = TA(2, T_ENEMY), tX = TA(2, T_ENX - 252); const bool n2 = stageN == 1, n4 = stageN == 3; VDPSprite* o = sp; u16 k = spi;
     for (Enemy *e = en, *const eE = en + enHi; e < eE; e++) if (e->on && e->pat >= 4) {
-        const s16 x = e->mx, y = e->my;
-        if (n2 && e->pat >= 146) { sp = o; spi = k; bigEn = 1; for (u16 i = 0; i < 4 && (curBo & 0xF000) == 0x4000; i++) spr(x + 9 - 32 + (i & 1) * 32, y + 9 - 32 + (i >> 1) * 32, SZ(4, 4), TA(3, T_DYN + 12 + i * 16)); o = sp; k = spi; continue; }
+        const s16 x = e->mx, y = e->my; const u8 hu = e->cel & 0x80; if (hu) e->cel &= 0x7F;
+        if (n2 && e->pat >= 146) { sp = o; spi = k; bigEn = 1; for (u16 i = 0; i < 4 && (curBo & 0xF000) == 0x4000; i++) spr(x + 9 - 32 + (i & 1) * 32, y + 9 - 32 + (i >> 1) * 32, SZ(4, 4), (TA(2, T_DYN + 12) | SILH(hu)) + i * 16); o = sp; k = spi; continue; }
         if (e->cels > 1 && ++e->celF >= e->cframes) { e->celF = 0; if (++e->cel >= e->cels) e->cel = 0; }
         if (k >= 80 || (u16)(y + 35) >= 271 || (u16)(x + 19) >= PF + 39) continue;      // memes limites que spr()
         u16 c = e->pat + e->cel; c -= c >= 128 ? 112 : 4; if (n4) c = en4(c);      // 4 a 19 : communs ; 128 et plus : ceux du niveau
-        k++; o->y = y + 116; ((u16*)o)[1] = (SZ(3, 3) << 8) | k; o->attribut = (c < 28 ? tE : tX) + (c << 3) + c; o->x = x + 116; o++;
+        k++; o->y = y + 116; ((u16*)o)[1] = (SZ(3, 3) << 8) | k; o->attribut = ((c < 28 ? tE : tX) + (c << 3) + c) | SILH(hu); o->x = x + 116; o++;
     }
     sp = o; spi = k;
 }
 static void draw(void) {
     bool dead = missT && missT <= 32;
-    if (dead) for (u16 i = 0; i < 8; i++) { s16 gx, gy; vel(&gx, &gy, (i << 5) + (32 - missT) * 8, (32 - missT) * 4); spr(px + gx - 16, py + gy - 16, SZ(4, 4), TA(1, T_BOOM + 16 + ((missT >> 2) & 1) * 16)); }
-    if (over != 1 && !dead && !(inv & 2)) playerSpr();
+    if (dead) for (u16 i = 0; i < 8; i++) { s16 gx, gy; const u16 r = 33 - missT; const u8 a = r * 8 + (i << 6); vel(&gx, &gy, i < 4 ? a : -a, i < 4 ? r * 4 : r * 2); spr(px + gx - 16, py + gy - 16, SZ(4, 4), TA(1, T_RING)); }      // quatre anneaux, et quatre a mi-distance qui tournent a l'envers
+    plSil = inv && !(stageT & 3); if (over != 1 && !dead) playerSpr(); plSil = FALSE;
     if (power >= 12 && over != 1 && !dead) { u16 t = TA(1, T_POD); spr(px - 14 - 8, py - 8, SZ(2, 2), t); spr(px + 14 - 8, py - 8, SZ(2, 2), t); }
-    while (bmHi && !booms[bmHi - 1].on) bmHi--;
-    for (Boom* b = booms; b < booms + bmHi; b++) if (b->on) { spr(b->x - 16, b->y - 16, SZ(4, 4), TA(1, T_BOOM + (b->t >> 2) * 16)); if (++b->t >= 16) b->on = 0; }
     fogDraw(); gatherDraw(); hitsDraw();
     if (bo.kind) drawBig(); if (bo.kind == B_KURUMI) raysDraw(); else if (bo.kind == B_ELLY) scytheDraw(); else if (bo.kind == B_MARISA) marisaDraw(); else if (bo.kind == B_REIMU) reimuDraw(); else if (bo.kind == B_YUUKA5) y5Draw(); else if (bo.kind == B_YUUKA6) y6Draw(); else if (stageN == EXTRA) xDraw();
     bigEn = 0; if (enHi) drawEnemies();
@@ -741,6 +781,7 @@ static void draw(void) {
     else spi = shots_draw(shots, nShots, sp, spi, frame & 4, 20);
     sp = spBuf + spi;
     for (Item *i = items, *const iE = items + itHi; i < iE; i++) if (i->on) spr(PX(i->x) - 8, PX(i->y) - 8, SZ(2, 2), TA(1, T_ITEM + i->type * 4));
+    explDraw(); bo.hurt = 0;
 }
 static bool dotOff;                            // ecran en train de s'eteindre
 static void hitboxSprite(void) {                // point permanent, anneau pulse si une boulette approche
@@ -782,18 +823,23 @@ static void icons(u16 k, u16 n, u16 y) {        // cinq symboles au plus, un nom
 static u32 hudOld[16];                          // un compteur n'est redessine que s'il a change
 static bool hudNew(u16 i, u32 v) { if (hudOld[i] == v) return FALSE; hudOld[i] = v; return TRUE; }
 #include "bonus.h"
+static u32 scVu;                                // score affiche : rattrape le vrai peu a peu, comme score_update_and_render()
+static void scoreRoll(void) {
+    static u16 der; u32 r = score - scVu; if (score < scVu || over == 1) { scVu = score; r = 0; } if (!r) { der = 0; return; }
+    u16 d = r >= 61110UL * 32 ? 61110 : r >> 5; d -= modu(d, 10); if (d < 10) d = 10; if (d < der) d = der; der = d; const u32 q = (u32)d << (NBUL < 80 ? 2 : 4); scVu += r < q ? r : q;      // un trente-deuxieme du reste par image, de 10 a 61110, sans jamais ralentir ; appele a chaque affichage
+}
 static void hud(void) {                         // une ligne par image au plus : cout constant
-    u16 v;
+    u16 v; static u16 cur; if (!(frame & (NBUL < 80 ? 3 : 15))) scoreRoll();      // ecran charge : score affiche toutes les 16 images
     switch (frame & 15) {
-    case 0: case 8: if (hudNew(0, score)) digits(score, 8, 31, 6, TRUE); break; case 12: { u32 t = max(hiTop, score); if (hudNew(8, t)) digits(t, 8, 31, 2, TRUE); break; }
-    case 1: { static u16 cur; u16 m = bo.kind && bo.hpMax ? bo.hpMax : 1; v = bo.kind && !(bo.kind == B_MID && !bossPhase) && bo.hp > 0 ? bo.hp : 0;      // se remplit peu a peu, comme l'original
-        v = v >= m ? 80 : v ? divu(mulu(v, 80), m) + 1 : 0; cur = cur + 8 < v ? cur + 8 : v; static const u8 H[5] = {0, 1, 4, 5, 6}; if (hudNew(1, cur)) bar(2, cur, 80, H[cur / 20]);
+    case 0: case 4: case 8: case 12: if (hudNew(0, scVu)) digits(scVu, 8, 31, 6, TRUE); break; case 14: { u32 t = max(hiTop, scVu); if (hudNew(8, t)) digits(t, 8, 31, 2, TRUE); break; }
+    case 1: case 5: case 9: case 13: { u16 m = bo.kind && bo.hpMax ? bo.hpMax : 1; v = bo.kind && !(bo.kind == B_MID && !bossPhase) && bo.hp > 0 ? bo.hp : 0;      // se remplit peu a peu, comme l'original
+        v = v >= m ? 128 : v ? divu(mulu(v, 128), m) + 1 : 0; cur = cur + 4 < v ? cur + 4 : v; static const u8 H[5] = {0, 1, 4, 5, 6}; if (hudNew(1, cur)) bar(2, cur, 128, H[cur >> 5]);      // un cran sur 128 par image
         if (hudNew(10, cur != 0)) for (u16 i = 0; i < 12; i++) VDP_setTileMapXY(WINDOW, cur ? hud_enemy[i] : HW(1), 32 + i % 6, 8 + i / 6);      // legende et barre seulement face a un boss
         if (hudNew(11, cur != 0)) for (u16 i = 0; i < 10; i++) VDP_setTileMapXY(WINDOW, HW(cur ? T_BARS + 14 + i : 1), 29 + i, 10); break; }
     case 2: if (hudNew(2, lives)) icons(0, lives, 13); break;    case 3: if (hudNew(3, bombs)) icons(1, bombs, 11); break;
-    case 4: if (hudNew(4, points - points0)) digits(points - points0, 5, 34, 15, FALSE); break; case 5: if (hudNew(5, graze - graze0)) digits(graze - graze0, 5, 34, 19, FALSE); break;
-    case 6: if (hudNew(6, dreamV[dream])) digits(mulu(dreamV[dream], 10), 5, 34, 17, FALSE); break;
-    case 7: if (hudNew(7, power)) { static const u8 P[10] = {0, 0, 0, 1, 1, 2, 3, 4, 5, 6}; bar(1, power, POWER_MAX, P[shotLevel()]); } break;
+    case 6: if (hudNew(4, points - points0)) digits(points - points0, 5, 34, 15, FALSE); break; case 7: if (hudNew(5, graze - graze0)) digits(graze - graze0, 5, 34, 19, FALSE); break;
+    case 10: if (hudNew(6, dreamV[dream])) digits(mulu(dreamV[dream], 10), 5, 34, 17, FALSE); break;
+    case 11: if (hudNew(7, power)) { static const u8 P[10] = {0, 0, 0, 1, 1, 2, 3, 4, 5, 6}; bar(1, power, POWER_MAX, P[shotLevel()]); } break;
     }
 }
 #include "overlay.h"
@@ -806,8 +852,8 @@ static void popDraw(void) {                     // le message glisse depuis la d
     s16 n = strlen(b), x = 28 - popF, d = (28 - n) >> 1;
     if (x < d) x = d; if (n > 28 - x) b[28 - x] = 0; text(b, x, 1); if (++popF > 128) popF = 0;
 }
-static void textN(const char* a, u16 n, const char* b, u16 x, u16 y) { char s[32]; strcpy(s, a); u16 l = strlen(s); if (s[l - 1] != ' ') s[l++] = ' '; s[l] = '1' + n; strcpy(s + l + 1, b); text(s, x, y); }
 static u16 pub0, pub1, pubS;                    // couleurs 0 et 1, defilement de l'image a montrer
+static s8 dlgQuake;                             // tremblement a la fin d'un dialogue
 static void flush(bool play) {
     sp = NULL; u16 n = spi;
     if (!n) { spBuf[0].y = 0; ((u16*)spBuf)[1] = 0; n = 1; } else ((u16*)&spBuf[n - 1])[1] &= 0xFF00;
@@ -815,7 +861,7 @@ static void flush(bool play) {
     DMA_queueDma(DMA_VRAM, MAPROW0 + 32, VR_A, 28 * 32, 2);
     u16 c0 = flash ? 0x0AAA : tone ? palBuf[0] : pal0, c1 = flash > 2 ? 0x0444 : pal1; if (flash) flash--; if (dimmed) { c0 = dim(c0); c1 = 0; }
     if (play) { pub0 = c0; pub1 = c1; pubS = (pic == P_SHOW ? 0 : -scPix) + (shake ? (shake & 2 ? 2 : -2) : 0); if (shake) { shake--; static u16 hs[2]; hs[0] = hs[1] = !shake ? 0 : shake & 1 ? 2 : -2; DMA_queueDma(DMA_VRAM, hs, 0xC800, 2, 2); } return; }
-    VDP_setVerticalScrollVSync(BG_B, -scPix); PAL_setColor(0, c0); PAL_setColor(1, c1);
+    VDP_setVerticalScrollVSync(BG_B, dlgQuake - scPix); VDP_setVerticalScrollVSync(BG_A, dlgQuake); PAL_setColor(0, c0); PAL_setColor(1, c1);
 }
 // Transferts sans figer le Z80 : SGDK l'arrete pendant toute la file DMA, ce qui coupait les echantillons ~1,4 ms par image.
 // XGM2 sait attendre de lui-meme (signal IN_DMA) en continuant de jouer ; le delai lui laisse finir un acces au bus deja commence.
@@ -890,40 +936,9 @@ static void screenInit(void) {                  // ecran de jeu ; rappele apres 
     palStage(0); PAL_setColors(0, palS, 64, CPU); VDP_setTextPriority(1);
     memset(hudOld, 0xFF, sizeof hudOld); ctx.arr = bullets; ctx.map = MAPROW0 - 1; hudInit(); curPl = curBo = 0xFFFF;
 }
-static void faceTiles(u16 slot, u16 k) {        // portraits 64x64, a la place des ennemis (absents pendant le dialogue)
-    DMA_queueDma(DMA_VRAM, (void*)((slot ? st0->bossFace : face_tiles) + k * 512), (T_ENEMY + slot * 64) * 32, 1024, 2);
-}
-static void drawFace(u16 slot, s16 x, s16 y) { u16 t = TA(slot ? 3 : 1, T_ENEMY + slot * 64); for (u16 i = 0; i < 4; i++) spr(x + (i & 1) * 32, y + (i >> 1) * 32, SZ(4, 4), t + i * 16); }
 #define SLOT_T(s) (T_SLOT + (s) * 75)
-#define JD_W 25                                 // japonais : 25 signes par ligne
 static void slotReset(void);
-static bool dialog(const Page* p, const u8* mus) {     // vrai si la musique du boss a demarre pendant le dialogue ; une page par appui (A/Start) ; B maintenu = defilement rapide
-    picOff(); u16 cur0 = 0xFF, cur1 = 0xFF; joyOld = joy; bool boss = FALSE, music = FALSE;
-    memset(en, 0, sizeof en); memset(shots, 0, sizeof shots); nShots = 0;
-    wipe(0); hard(); if (lang != JP) ovPlain(TRUE);
-    for (; p->side != 0xFF; p++) {
-        u8 side = p->side & 1; if ((p->side & 0x40) && mus) { mPlay(mus); music = TRUE; }
-        if (p->face == 255) { if (side) { boss = FALSE; cur1 = 0xFF; } else cur0 = 0xFF; }      // 255 : le portrait s'en va
-        else if (side) { boss = TRUE; if (cur1 != p->face) { cur1 = p->face; faceTiles(1, p->face); } } else if (cur0 != p->face) { cur0 = p->face; faceTiles(0, chr * NFACE + p->face); }
-        u16 t = 0; if (lang == JP) { memset(jc, 0, sizeof jc); for (u16 i = 0; i < 4; i++) { jSet(p->l[i], i, 0); jCol[i] = 15; } }
-        while (TRUE) {
-            map_clear(MAPROW0); for (u16 y = 21; y < 27; y++) { u16* m = MAPROW0 + (y + 1) * 32; for (u16 x = 0; x < 28; x++) *m++ = 0x8000 | 1; }      // cadre noir : seulement dans les dialogues
-            if (lang != JP) for (u16 i = 0; i < 4; i++) { u16* m = MAPROW0 + (23 + i) * 32 + 1; for (const char* s = p->l[i]; s && *s; s++, m++) { u16 g = *s < 9 ? 0x8000 | ovTile(ovN + *s - 1) : fontT[*s - 32]; if (g) *m = g; } }
-            else for (u16 k = 0; k < 2 && k <= t; k++) {      // les 150 tuiles viennent des places des boulettes orientees, vides pendant un dialogue ; une moitie par image
-                u16 tl = SLOT_T(0) + k * JD_W * 3; if (t == k) { u32* d = ePix + k * JD_W * 24; jDraw(d, k, 0, JD_W, 0x11111111); DMA_queueDma(DMA_VRAM, d, tl * 32, JD_W * 48, 2); }
-                u16* m = MAPROW0 + (22 + k * 3) * 32 + 1; for (u16 x = 0; x < JD_W; x++, m++) for (u16 y = 0; y < 3; y++) m[y * 32] = 0x8000 | tl++;
-            }
-            sp = spBuf; spi = 0;
-            if (cur0 != 0xFF && (!side || !(t < 4))) drawFace(0, 4, side ? 108 : 104);
-            if (boss) drawFace(1, 156, side ? 104 : 108);
-            dynTiles(); playerSpr(); if (boss && bo.kind) drawBig();
-            hud(); flush(FALSE); endFrame(); t++;
-            if (t > 8 && ((joy & ~joyOld & (BTN_SHOT | BUTTON_START | BTN_BOMB)) || ((joy & BTN_SLOW) && t > 10))) break;
-        }
-    }
-    if (lang == JP) slotReset(); else { map_clear(MAPROW0); flush(FALSE); endFrame(); ovPlain(FALSE); }
-    enemyTiles(); joyOld = joy; return music;
-}
+#include "dialogue.h"
 // Tuiles des boulettes orientees dans le plan A : les familles demandees prennent une des places de 75 tuiles, la plus anciennement utilisee
 static u16 slotMap[NDIRK][512]; static u8 slotK[3];
 u32 ktab[NDIRK * 32];                           // cases du plan A par type de kunai (famille, direction) : voir bullets.s ; pas plus de familles que necessaire, la memoire vive manque
@@ -962,53 +977,96 @@ static const StageRun runs[N_STAGES] = {
     {mus_stage6, mus_yuuka6, 0xFFF0, NULL, NULL, yuuka6Start, yuuka6Update},
     {mus_stage7, mus_mugetsu, 5400, midxStart, midxUpdate, mugetsuStart, mugetsuUpdate},      // Extra : Mugetsu, puis Gengetsu
 };
-// Partie perdue : jeu fige et assombri, la musique continue. Regles de MDT5 : 3 continues, reprise sur place, score a zero, puissance au minimum
+// Partie perdue : jeu fige et assombri, la musique continue. Regles de TH04 : 3 continues, reprise sur place, score a zero, puissance au minimum
 // mais 5 objets "pleine puissance" (ceux que l'original lache a la derniere vie). Vrai = on continue.
 static void blackOut(void) {                    // fin du dernier niveau : l'ecran entier s'eteint
     hard(); static u16 c[64]; PAL_getColors(0, c, 64); for (u16 k = 0; k < 8; k++) { for (u16 i = 0; i < 64; i++) { u16 o = 0; for (u16 h = 1; h <= 9; h += 4) { u16 v = (c[i] >> h) & 7; if (v) o |= (v - 1) << h; } c[i] = o; } DMA_queueDma(DMA_CRAM, c, 0, 64, 2); for (u16 w = 0; w < 8; w++) endFrame(); }
 }
-static bool gameOver(void) {
-    picOff(); hard(); u16 old[64], dim[64], left = stageN == EXTRA ? 0 : CONTINUES - contN, cur = 0, t = 0;
-    PAL_getColors(0, old, 64); for (u16 i = 0; i < 64; i++) dim[i] = i == 1 || i == 15 ? old[i] : (old[i] >> 1) & 0x0666;
-    if (lang == JP) { slotReset(); jReset(SLOT_T(0), 0); } ovMode = OV_NONE; DMA_queueDma(DMA_CRAM, dim, 0, 64, 2); joyOld = joy;
-    while (TRUE) {
-        u16 pr = joy & ~joyOld; map_clear(MAPROW0);
-        if (left) {
-            textC(tx(K_CONT), 10); text(cur ? "   " : " > ", 10, 13); text(tx(K_YES), 13, 13); text(cur ? " > " : "   ", 10, 15); text(tx(K_NO), 13, 15); textN(tx(K_CRED), left - 1, " ", 8, 18);
-            if (pr & (BUTTON_UP | BUTTON_DOWN)) { cur ^= 1; seForce(SE_SHOT); }
-        } else { textC(tx(K_OVER), 12); if (t > 40) text(" START ", 10, 15); cur = 1; }
-        if (++t > 40 && (pr & BTN_OK)) break;
-        seUpdate(); dbg[7] = 0xC000 | left; DMA_queueDma(DMA_VRAM, MAPROW0 + 32, VR_A, 28 * 32, 2); endFrame();
+#define PLACES 10                               // lignes du tableau des scores
+static u16 stageLast(void); static u16 hiInsert(const char* name, u8 stage); static void hiSave(void);      // menu.h
+static void goShow(void) { seUpdate(); DMA_queueDma(DMA_VRAM, MAPROW0 + 32, VR_A, 28 * 32, 2); endFrame(); }
+static void goBase(void) { u16* c = mapP; memcpy(c, c == mapbuf[0] ? mapbuf[1] : mapbuf[0], sizeof mapbuf[0]); }      // l'image figee, boulettes comprises
+static void goWipe(bool open) {                 // sub_F906 et sub_F896 : des carres se ferment en 32 images, se rouvrent en 36 ; les boulettes, dans le meme plan, sont couvertes a mi-parcours
+    for (u16 f = 0; f < (open ? 36 : 33); f++) {
+        s16 k = open ? 8 - (f >> 2) : f >> 2; if (k > 7) k = 9; if (!(f & 3) && k && k < 8) ovPut(ov_fade[k], ovFade, 1);
+        goBase(); u16 v = k >= 8 ? 0x8001 : ovFade; if (k >= 8 || k) { u16* m = MAPROW0 + 32; for (u16 y = 0; y < 28; y++, m += 4) for (u16 x = 0; x < 28; x++, m++) if (k > 3 || !*m) *m = v; }
+        goShow();
     }
-    if (cur) { XGM2_stop(); return FALSE; }
-    seForce(SE_ITEM); contN++; res.best = max(res.best, score); score = contN; lives = LIVES0; bombs = BOMBS0; power = 1; dream = 0; extN = 0; over = 0; respawn(); clearT = 0; inv = 152; slotReset();
+}
+static u16 goT(u16 i) { return 0x6000 | (i < 6 ? ovSpark[i] : 0x8000 | ovTile(ovN + i - 6)); }      // places libres : etincelles des titres, puis la fin des trous ; palette 3 : ses couleurs ne servent qu'aux silhouettes
+static u16 goText(u16 k, const char* s, u16 x, u16 y, bool on) {      // en vert (k : premiere tuile) ; on : en negatif sur fond vert, comme TX_REVERSE ; les cinq langues : lettres de fontT
+    u16* m = MAPROW0 + (y + 1) * 32 + x; for (; *s; s++, m++) if (*s != ' ') *m = on ? goT(k++) : fontT[*s - 32]; return k;
+}
+static u16 goTiles(u16 k, const char* s, bool neg) {
+    TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; const Accent* a = lang_acc[lang]; u32 (*t)[8] = (u32 (*)[8])ePix;
+    for (; *s; s++) if (*s != ' ') {
+        const u32* g = p + (*s - 32) * 8; for (const Accent* q = a; q && q->c; q++) if (q->c == *s - 32) g = q->t;
+        u32* d = t[k]; if (neg) for (u16 y = 0; y < 8; y++) { u32 m = g[y]; m |= m >> 1; m |= m >> 2; m &= 0x11111111; d[y] = 0x44444444 ^ (m * 5); } else glyphShade(g, d, 4);
+        ovPut(d, goT(k++), 1);
+    }
+    MEM_free(ts); return k;
+}
+static bool gameOver(void) {                    // sub_E541 et sub_E67A : fermeture, ecran assombri de moitie, le G traverse l'ecran et revient, puis le menu de continue
+    if (stageN == 5) { XGM2_fadeOutAndStop(68); blackOut(); return FALSE; }      // perdu au dernier niveau : mauvaise fin, sans game over ni continue
+    picOff(); hard(); u16 old[64], dim[64], left = stageN == EXTRA ? 0 : CONTINUES - contN, cur = left ? 0 : 1; const char* s = tx(K_OVER); char g[2] = {*s, 0};
+    PAL_getColors(0, old, 64); for (u16 i = 0; i < 64; i++) dim[i] = i == 1 || i == 15 ? old[i] : (old[i] >> 1) & 0x0666;
+    dim[48 + 4] = 0x00E0; dim[48 + 1] = 0; ovMode = OV_NONE; dbg[7] = 0xBE00;
+    goWipe(FALSE); DMA_queueDma(DMA_CRAM, dim, 0, 64, 2); goWipe(TRUE);
+    s16 e = (28 - (s16)strlen(s)) >> 1; for (s16 x = 27; x > 2; x--) { goBase(); text(g, x, 12); goShow(); } for (s16 x = 2; x < e; x++) { goBase(); text(g, x, 12); goShow(); }
+    goBase(); textC(s, 12); dbg[7] = left ? 0xBE01 : 0xC000; do goShow(); while (joy & (BTN_OK | BTN_BOMB)); do goShow(); while (!(joy & ~joyOld & (BTN_OK | BTN_BOMB)));
+    if (left) {
+        dbg[7] = 0xBE02; const char *y = tx(K_YES), *n = tx(K_NO); char c[20]; strcpy(c, tx(K_CRED)); u16 l = strlen(c); c[l] = ' '; c[l + 1] = '0' + left; c[l + 2] = 0; u16 kn = goTiles(0, y, TRUE), kc = goTiles(kn, n, TRUE), kz = goTiles(kc, c, FALSE); (void)kz;
+        for (u16 pr = 0; !(pr & BTN_OK);) {
+            goBase(); textC(tx(K_CONT), 10); goText(0, y, (28 - strlen(y)) >> 1, 13, !cur); goText(kn, n, (28 - strlen(n)) >> 1, 15, cur); goText(kc, c, (28 - strlen(c)) >> 1, 22, TRUE);
+            dbg[7] = 0xC000 | left; goShow(); pr = joy & ~joyOld; if (pr & (BUTTON_UP | BUTTON_DOWN)) cur ^= 1; if (pr & BTN_SLOW) { cur = 1; break; }
+        }
+    }
+    dbg[7] = 0xBE02; goWipe(FALSE);
+    if (cur) { XGM2_fadeOutAndStop(68); blackOut(); return FALSE; }
+    DMA_queueDma(DMA_CRAM, old, 0, 64, 2); goWipe(TRUE); goBase(); hard(); if (!slowOn && hiInsert("CONTINUE", stageN + 1) < PLACES) { hiSave(); lastV = vtimer; } contN++; res.best = max(res.best, score); score = contN; lives = LIVES0; bombs = BOMBS0; power = 1; dream = 0; extN = 0; over = 0; respawn(); clearT = 0; inv = 152; slotReset();
     DMA_queueDma(DMA_CRAM, old, 0, 64, 2); endFrame(); joyOld = joy; lastV = vtimer; return TRUE;
+}
+// Pause : l'image reste en place sous le menu. Haut ou bas change de choix, le tir valide, Start reprend toujours. Vrai = retour a l'ecran titre, sans enregistrer le score.
+static void pzText(u16 k, u16 y, bool on) {
+    const char* s = tx(P_PAUSE + k); u16 n = tlen(s), *m = MAPROW0 + (y + 1) * 32 + ((28 - n) >> 1);
+    for (u16 i = 0; i < n; i++, m++) { *m = lang == JP ? 0x8000 | ovTile(ovJ + k * 2 + i + (on ? 6 : 0)) : on ? fontT[s[i] - 32] : ovY[s[i] - 32]; if (on) m[32] = ovLine; }
+}
+static bool pauseMenu(void) {
+    hard();                                     // la musique et les bruitages en cours continuent, comme dans l'original
+    u16 *cur = MAPROW0, *old = cur - mapP + (mapP == mapbuf[0] ? mapbuf[1] : mapbuf[0]), k = 0, pr; joyOld = joy;
+    const u16 y0 = ovMode == OV_TITLE ? 6 : 11;       // au-dessus du titre du niveau quand il est affiche
+    do {
+        memcpy(cur + 32, old + 32, 28 * 64); pzText(0, y0, FALSE); pzText(1, y0 + 2, !k); pzText(2, y0 + 4, k);
+        dbg[7] = 0xB000 | k; DMA_queueDma(DMA_VRAM, cur + 32, VR_A, 28 * 32, 2); endFrame();
+        pr = joy & ~joyOld; if (pr & (BUTTON_UP | BUTTON_DOWN)) k ^= 1; if (pr & BUTTON_START) k = 0;
+    } while (!(pr & (BUTTON_START | BTN_SHOT)));
+    joyOld = joy; if (!k) return FALSE;
+    XGM2_stop(); blackOut(); quitG = 1; return TRUE;
 }
 // Demos de TH04 : les touches enregistrees par ZUN sont rejouees (gen/demos.py) ; une touche quelconque les arrete, comme dans l'original
 #include "demo_data.h"
-static u8 demoN; const u8* demoP; static u16 demoC;
+const u8* demoP; static u16 demoC;
 static bool demoStep(void) {                    // vrai si la demo s'arrete ; sinon remplace la manette
     if (joy) return TRUE;
     if (!demoC) { if (!*demoP) return TRUE; demoC = *demoP; demoP += 2; } demoC--; const u8 k = demoP[-1];
     joy = (k & 1 ? BUTTON_UP : 0) | (k & 2 ? BUTTON_DOWN : 0) | (k & 4 ? BUTTON_LEFT : 0) | (k & 8 ? BUTTON_RIGHT : 0) | (k & 16 ? BTN_BOMB : 0) | (k & 32 ? BTN_SHOT : 0) | (k & 64 ? BTN_SLOW : 0); return FALSE;
 }
+#include "oeil.h"
 static void xTitle(void) { ovBossTitle(tx(X_INN)); }
-static u16 stageLast(void);                      // menu.h
 static bool playStage(u16 n) {                  // vrai si le niveau est termine
     const StageRun* R = &runs[n]; points0 = points; graze0 = graze;
-    memset(en, 0, sizeof en); memset(items, 0, sizeof items); memset(booms, 0, sizeof booms); memset(gath, 0, sizeof gath); fogClear(); decN = 0; memset(circ, 0, sizeof circ); memset(hits, 0, sizeof hits); memset(spk, 0, sizeof spk); gatherInit(); nShots = 0;
-    stageT = 0; bombT = 0; others = 20; bossPhase = 0; paused = 0; over = 0; u16 endT = 0, state = 0, deadT = 0;
-    missT = lockT = 0; clearT = pull = 0; dropN = random() & 15; popF = 0; memset(pn, 0, sizeof pn); pnK = 0; kills = 0; flash = 0; bo.kind = B_NONE; bo.dying = 0; testJump = 0; seCur = seF = 0; pellet = KIND(SMALL, PALE);
+    memset(en, 0, sizeof en); memset(items, 0, sizeof items); explReset(); memset(gath, 0, sizeof gath); fogClear(); decN = 0; memset(circ, 0, sizeof circ); memset(hits, 0, sizeof hits); memset(spk, 0, sizeof spk); gatherInit(); nShots = 0;
+    stageT = 0; bombT = 0; others = 20; bossPhase = 0; over = quitG = 0; u16 endT = 0, state = 0, deadT = 0;
+    missT = lockT = 0; clearT = pull = 0; dropN = random() & 15; popF = 0; memset(pn, 0, sizeof pn); pnK = 0; kills = 0; flash = 0; bo.kind = B_NONE; bo.dying = 0; testJump = 0; seCur = seF = 0; pellet = KIND(SMALL, BLUE);
     if (n >= 3) maxB = 240;                      // a partir du niveau 4, comme en Hard et dans l'Extra
-    ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); loadStage(n); ovLoad(); jLoad(stage_titles[lang][titleRow()][0]); jLoad(stage_titles[lang][titleRow()][1]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
+    ctx.count = ny = 0; ctx.overwritten = 0; dbg[5] = 0; resetPlayer(); hard(); ovBlack(); oeil(n); ovBlack(); loadStage(n); ovLoad(); if (!demoN) jLoad(stage_titles[lang][titleRow()][0]); jLoad(stage_titles[lang][titleRow()][1]); ovMode = OV_IN; ovF = 0; dimmed = FALSE; slowMo = shake = 0; VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0); shotPhase = 0; slotReset(); VDP_loadTileData(fix_tiles, 1998, sizeof fix_tiles / 32, DMA);
     beamT = 0; VDP_loadTileData(chr_tiles + (chr * 2 + shotType) * 160, T_SHOT, 20, DMA); VDP_loadTileData(hit_tiles + chr * 64, T_HIT, 8, DMA); VDP_loadTileData(dir_tiles, T_DIR, 36, DMA); pal0 = st0->pal0;
     if (n == 4) y5StarsInit(); else if (n == 5) y6Init();
     wave = st0->waves; if (!demoN) mPlay(!n && chr == MARISA ? mus_stage1b : R->mus); endFrame(); joyOld = joy; lastV = vtimer;      // endFrame : applique les defilements laisses par les menus
     while (TRUE) {
         if (demoN && demoStep()) return FALSE;
         u16 pr = joy & ~joyOld;
-        if ((pr & BUTTON_START) && over != 1) { hard(); paused ^= 1; if (paused) { XGM2_pause(); for (u16 c = SOUND_PCM_CH1; c <= SOUND_PCM_CH3; c++) XGM2_stopPCM(c); } else XGM2_resume(); }
-        if (paused) { endFrame(); continue; }
+        if ((pr & BUTTON_START) && over != 1 && pauseMenu()) return FALSE;
         touch = FALSE;
         if (!over) {
             stageT++; if (!state) res.std++; if (!modu(stageT, lives >= 9 ? 1000 : 5500 - 500 * lives)) perf(1); if (state == 0) bgScroll();
@@ -1032,7 +1090,7 @@ static bool playStage(u16 n) {                  // vrai si le niveau est termine
             over = 3; endT = 0; lastV = vtimer; stageBonus(n, min(points - points0, 999), graze - graze0, beaten); dimAll(); ovMode = OV_NONE;
             if (lang == JP) { slotReset(); jReset(SLOT_T(0), 0); for (u16 i = 0; i < blN; i++) jLoad(bl[i]); }
         }
-        dotOff = ovMode >= OV_OUT; map_clear(MAPROW0); bombPic();
+        dotOff = ovMode == OV_OUT || ovMode == OV_BLACK; map_clear(MAPROW0); bombPic();
         if (stageN == 5) y6Avant();      // lasers du niveau 6 : avant les boulettes
         runBullets(); pnDraw(); popDraw(); decDraw(); circDraw(); gatherDots(); kurumiRing(); if (bo.kind == B_YUUKA5) y5Plane(); else if (stageN == 5) y6Plane(); hitboxSprite();
         if (ctx.graze && !over && !inv && graze - graze0 < 999) { ctx.graze = min(ctx.graze, 999 - (graze - graze0)); graze += ctx.graze; for (u16 i = min(ctx.graze, 2) * 2; i--;) spark(FX(px), FX(py), rnd(), 0); PTS(mulu(ctx.graze, stageN == EXTRA ? 2560 : RK(100, 250, 400, 500))); }
@@ -1065,7 +1123,7 @@ static void game(void) {
     memset(&res, 0, sizeof res); contN = 0; ex6 = startStage == EXTRA; slowOn = optSlow && !ex6; hiTop = hi[recRank()][chr][0].score; rank = ex6 ? R_NORMAL : optRank; maxB = rank >= R_HARD || ex6 ? 240 : MAX_BULLETS; recNew = 0;
     lives = LIVES0; bombs = BOMBS0; graze = 0; score = 0; dream = 0; points = 0; extN = 0; pfItems = pfLost = 0; overflow = 0; playperf = RK(16, 16, 20, 22); power = 1;
     hudRank(); bool fini = TRUE; if (testJump >= 4) contN = testJump - 4;                                  // testJump 4 : droit a la fin du jeu ; 5 : avec un continue
-    if (testJump < 4) for (u16 n = startStage; n <= stageLast(); n++) if (!playStage(n)) { fini = FALSE; break; }
+    if (testJump < 4) for (u16 n = startStage; n <= stageLast(); n++) if (!playStage(n)) { if (quitG) { testJump = 0; return; } fini = FALSE; break; }
     testJump = 0; gameEnd(fini);
 }
 int main(bool hard) { VDP_setEnable(FALSE); screenInit(); PAL_setColor(0, 0); XGM2_loadDriver(TRUE); SYS_setVIntCallback(vint); for (u16 a = 0; a < 256; a++) { v72[a].x = (mul16(sin_tab[a + 64], 167) >> 8) & ~1; v72[a].y = mul16(sin_tab[a], 167) >> 8; } hiLoad(); langLoad(); lastV = vtimer; zunSoft(); tStart(TRUE);

@@ -4,7 +4,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI=[('B_CLR','Clear Bonus!!'),('B_STG','Stage Bonus'),('B_POW','Power Level x 50'),('B_DREAM','Dream Bonus'),('B_GRZ','Graze Count x 50'),('B_PTS','Point Items Collected x'),
  ('B_TMO','Boss timed out: x 0.0'),('B_L4','4 Initial Lives: x 0.7'),('B_L5','5 Initial Lives: x 0.5'),('B_L6','6 Initial Lives: x 0.3'),('B_C1','1 Continue Used: x 0.8'),('B_C2','2 Continues Used: x 0.6'),('B_C3','3 Continues Used: x 0.4'),
  ('B_Q0','Easy Rank: x 0.5'),('B_Q1','Normal Rank: x 1.0'),('B_Q2','Hard Rank: x 1.2'),('B_Q3','Lunatic Rank: x 1.4'),('B_TOT','Bonus Total'),('B_BOMB','Bomb Extend!!'),
- ('K_CONT','Continue?'),('K_YES','Yes'),('K_NO','No'),('K_CRED','Credits left: '),('K_OVER','GAME OVER'),
+ ('K_CONT','CONTINUE ?'),('K_YES','YES'),('K_NO','NO'),('K_CRED','CREDITS :'),('K_OVER','GAME OVER'),
  ('X_INN','Cute Devil ~ Innocence'),('X_ALL','All Clear!!'),('X_REM','Player Rem. x 30000'),('X_REM6','Player Rem. x 10000')]      # Extra
 # titre du niveau, musique du niveau, musique du boss (gen/lang/titres.txt)
 import dialogues

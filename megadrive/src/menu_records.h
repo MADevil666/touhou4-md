@@ -1,5 +1,4 @@
 // Records de TH04 : 10 places par personnage et par rang (quatre rangs et Extra), gardees en SRAM ; consultation et saisie du nom. Repris de MDT5 (record.h, regist.h). Inclus par menu.h. Donnees : gen/menu_records.py.
-#define PLACES 10
 #define NAMELEN 8
 #define ST_ALL 9                                // "All" : jeu termine
 #define NRANK 5                                 // Easy, Normal, Hard, Lunatic, Extra

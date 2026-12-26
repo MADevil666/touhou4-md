@@ -1,7 +1,7 @@
 // Tirs ennemis de TH04 : modeles, reglage selon le rang et la difficulte dynamique, ajout, concentration (bullet/add.cpp, tune, gather.cpp). Inclus par main.c.
 enum { G_SINGLE = 0, G_SINGLE_A = 1, G_FRND = 0x1A, G_RND = 0x1B, G_RNDV = 0x1C, G_CONE = 0x1D, G_RING = 0x26, G_RING_A = 0x2C, G_SPREAD = 0x2D, G_SPREAD_A = 0x2E, G_STACK = 0x2F, G_STACK_A = 0x30, G_FORCE = 0x40, G_FORCE_A = 0x41 };
 enum { BST_PELLET = 1, BST_16, BST_GATHER, BST_CLOUDF, BST_CLOUDB };
-enum { REG = 0, SPE = 1, FIXV = 2 };             // ordinaire (ralentit au depart), a mouvement special (jamais), vitesse independante de playperf
+enum { REG = 0, SPE = 1, FIXV = 0x80 };             // ordinaire (ralentit au depart), a mouvement special (jamais), vitesse independante de playperf (bit a part : 2, 3, 11 et 15 sont des mouvements de addTurnK)
 static u16 playperf = 16;                       // difficulte dynamique de TH04 : 16 au centre
 static u16 tune(u16 v) { u16 h = (v & 255) >> 1; v = (mulu(h, playperf) >> 4) + h; return v > 128 ? 128 : v < 8 ? 8 : v; }
 enum { R_EASY, R_NORMAL, R_HARD, R_LUNATIC }; static u8 rank = R_NORMAL;        // Normal pendant l'Extra
@@ -58,7 +58,7 @@ static void add(const Tmpl* t, s16 X, s16 Y, u8 mode) {      // X, Y : unites PC
 // Concentration : un anneau de n points se referme en 32 images ; un tir part alors de son centre s'il y en a un
 #define NG 16
 #define T_GDOT 9                                // tuile systeme inutilisee : point plein, couleur 14 de la palette (7 rouge en palette 1, 9 bleu pale en palette 2)
-static const u32 gDot[8] = {0, 0x00EEE000, 0x0EEEEE00, 0x0EEEEE00, 0x0EEEEE00, 0x00EEE000, 0, 0};
+static const u32 gDot[8] = {0, 0x00111000, 0x01111100, 0x01111100, 0x01111100, 0x00111000, 0, 0};
 static struct { u8 on, n, a, col, fire; s8 da; s16 x, y, r, dr; Tmpl t; } gath[NG];
 static void gatherAdd(s16 X, s16 Y, u16 r, u8 n, s8 da, u8 col, const Tmpl* t) {
     for (u16 i = 0; i < NG; i++) if (!gath[i].on) {
@@ -70,17 +70,38 @@ static void gatherInit(void) { for (u16 k = 0; k < 17; k++) { u16 n = 2 + (k >> 
 static void gatherUpdate(void) {
     for (u16 i = 0; i < NG; i++) if (gath[i].on) { gath[i].a += gath[i].da; if ((gath[i].r -= gath[i].dr) < SP(2)) { gath[i].on = 0; if (gath[i].fire) add(&gath[i].t, gath[i].x, gath[i].y, REG); } }
 }
+static void ringDots(s16 mx, s16 my, s16 r, u16 n, u8 a, u16 at);
+static void splashDraw(void) {                  // cercle blanc qui s'ouvre la ou un objet apparait : rayon de 2 a 32 pixels PC-98, par pas de 2
+    static s8 pre[15][4][2]; const u16 at = dotAt(15); u8* const m0 = (u8*)(MAPROW0 + 32);      // positions calculees une fois pour toutes ; des 80 boulettes un cercle sur deux par image, des 160 aucun
+    if (!pre[14][0][0]) for (u16 t = 1; t < 16; t++) for (u16 k = 0; k < 4; k++) { s16 dx, dy; vel(&dx, &dy, k * (t < 5 ? 32 : 16), t * 7 / 6); pre[t - 1][k][0] = dx; pre[t - 1][k][1] = dy; }
+    for (u16 i = 0; i < NSPL; i++) if (spl[i].t) {
+        const u16 t = spl[i].t; const s16 mx = spl[i].x, my = spl[i].y; const s8* q = pre[t - 1][0];
+        if (NBUL < 80 || (NBUL < 160 && !((frame ^ i) & 1))) for (u16 n = t < 5 ? 2 : 4; n--; q += 2) { const s16 dx = q[0], dy = q[1]; DOT4(mx, my, dx, dy) }
+        if (++spl[i].t > 15) spl[i].t = 0;
+    }
+}
 static void ringDots(s16 mx, s16 my, s16 r, u16 n, u8 a, u16 at) {     // n points (multiple de 4) dans le plan A, sans sprite ; pixels MD
     u8* const m0 = (u8*)(MAPROW0 + 32); const u8 st = 256 / n; for (n >>= 2; n--; a += st) {
         s16 dx, dy; vel(&dx, &dy, a, r);
         DOT4(mx, my, dx, dy)
     }
 }
-static void gatherDots(void) { for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n > 8) ringDots(PX(gath[i].x), PX(gath[i].y), PX(gath[i].r), gath[i].n, gath[i].a, 0x8000 | TA(gath[i].col == 9 ? 2 : 1, T_CDOT)); }
+static u16 gDotAt(u8 c) { return c == 6 ? TA(1, T_GDOTS) : c == 8 ? TA(2, T_GDOTS) : c == 9 ? TA(1, T_GDOTS + 1) : c == 15 ? TA(3, T_GDOTS + 1) : c == 14 ? TA(1, T_GDOTS + 2) : TA(1, T_GDOT); }
+static void dotTiles(void) {                    // le meme dessin en plusieurs couleurs
+    static const u8 C[8] = {7, 14, 13, 2, 3, 8, 9, 12}, G[4] = {14, 13, 7, 12}; u32 t[8];
+    for (u16 k = 0; k < 8; k++) { for (u16 i = 0; i < 8; i++) t[i] = (i == 1 || i == 2) ? 0x00100000UL * C[k] + 0x01000000UL * C[k] : 0; VDP_loadTileData(t, k ? T_CDOTS + k - 1 : T_CDOT, 1, CPU); }
+    for (u16 k = 0; k < 4; k++) { for (u16 i = 0; i < 8; i++) t[i] = gDot[i] * G[k]; VDP_loadTileData(t, k ? T_GDOTS + k - 1 : T_GDOT, 1, CPU); }
+    VDP_loadTileData(x2_tile, T_X2, 1, CPU);
+}
+static void entreeCercles(s16 X, s16 Y, u16 d, u8 c1, u8 c2) {      // arrivee d'Orange et de Kurumi : trois cercles qui se referment, un pixel de rayon par demi-image
+    const s16 r = mulu(d, 298) >> 8; const u16 n = r > 60 ? 128 : r > 24 ? 64 : r > 10 ? 32 : 8;
+    for (u16 i = 0; i < 3; i++) ringDots(PX(X), PX(Y), r + i * 7 / 2, n, i * (256 / n) / 3, dotAt(i ? c2 : c1));
+}
+static void gatherDots(void) { splashDraw(); for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n > 8) ringDots(PX(gath[i].x), PX(gath[i].y), PX(gath[i].r), gath[i].n, gath[i].a, dotAt(gath[i].col)); }
 static void gatherDraw(void) {                  // au-dela de deux anneaux, un point sur deux a chaque image
     u16 c = 0; for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n <= 8) c++;
     if (c) for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n <= 8) {
-        const s16 X = PX(gath[i].x) - 3, Y = PX(gath[i].y) - 3; const u16 at = TA(gath[i].col == 9 ? 2 : 1, T_GDOT);
+        const s16 X = PX(gath[i].x) - 3, Y = PX(gath[i].y) - 3; const u16 at = gDotAt(gath[i].col);
         for (u16 k = 0; k < 2; k++) {
             if (c > 2 && ((frame ^ i ^ k) & 1)) continue;
             s16 a, b; vel(&a, &b, gath[i].a + (k << 5), PX(gath[i].r)); for (u16 q = 0; q < 4; q++) { if ((u16)(X + a + 8) < PF + 8 && (u16)(Y + b + 8) < PF + 8) spr(X + a, Y + b, SZ(1, 1), at); s16 t = a; a = -b; b = t; }

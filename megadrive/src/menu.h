@@ -10,8 +10,9 @@ static u16 stageLast(void) { u16 n = startStage == EXTRA ? EXTRA : contN || optR
 static void gameEnd(bool fini) {                // apres la partie : ordre de TH04
     const bool ex = startStage == EXTRA, bad = !ex && (contN || optRank == R_EASY), bon = ex || !contN; slowF = res.slow;
     if (menuSkip != 1) {
-        if (!fini) { regist(TRUE, FALSE, FALSE); verdict(TRUE, FALSE); XGM2_stop(); }
+        if (!fini && !ex && stageN == 5) { ending(TRUE); staffroll(); verdict(FALSE, TRUE); XGM2_fadeOutAndStop(60); eWait(100); musicEnd(); regist(TRUE, FALSE, FALSE); }      // perdu au niveau 6 : mauvaise fin
+        else if (!fini) { regist(TRUE, FALSE, FALSE); verdict(TRUE, FALSE); XGM2_stop(); }
         else if (ex) { eWait(100); regist(TRUE, TRUE, TRUE); congrat(); verdict(FALSE, FALSE); }
-        else { ending(bad); staffroll(); verdict(FALSE, bad); if (bon) congrat(); XGM2_fadeOutAndStop(60); eWait(100); musicEnd(); regist(TRUE, TRUE, bon); }
+        else { ending(bad); staffroll(); verdict(FALSE, bad); if (bon || optRank == R_EASY) congrat(); XGM2_fadeOutAndStop(60); eWait(100); musicEnd(); regist(TRUE, TRUE, bon); }
     }
 }

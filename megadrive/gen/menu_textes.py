@@ -1,6 +1,7 @@
 """Textes des menus dans les cinq langues, police accentuee et signes japonais. Appele par gen/textes.py : construire(UI, ST) -> tables a ecrire dans lang_data ; ecrit aussi src/menu_lang_data.* (fins, titres et commentaires de la salle de musique).
 Repris de gen/lang.py de MDT5. Sources : gen/lang/menu_ui.txt, menu_fins.txt, menu_musiques.txt, menu_scripts.json (gen/menu_fins.py), _MUSIC.TXT et _UDE.TXT d'origine."""
 import sys; sys.dont_write_bytecode=True
+import police
 import os,re,json,unicodedata
 import numpy as np
 from PIL import Image
@@ -8,6 +9,12 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); GDK=os.environ
 rdl=lambda f:[l for l in open(os.path.join(ROOT,'gen','lang',f),encoding='utf-8').read().splitlines() if l and l[0]!='#']
 don=lambda f,d:open(os.path.join(ROOT,'..','extraction','data',*d.split('/'),f),'rb').read().decode('cp932','replace')
 LAT=('fr','es','pt'); SYM='①②③④⑤⑥⑦⑧'; NB='\u00a0'; err=[]; FREE='$&;<@[\\]`{|}#_"=+/'      # signes peu utiles de la police : places des lettres accentuees (seulement s'ils sont absents des textes de la langue) ; ^, ~ et * et % (affiches par le code) restent
+def coupe(s):                                               # salle de musique : lignes de 156 pixels dans la police etroite
+    s=re.sub(r' ([!?:;»])',NB+r'\1',s).replace('« ','«'+NB); r=[]; l=''
+    for w in s.split(' '):
+        if l and police.large((l+' '+w).replace(NB,' '))>156: r.append(l); l=w
+        else: l=(l+' '+w) if l else w
+    return [x.replace(NB,' ').replace('«','"').replace('»','"').replace('" ','" ') for x in r+[l]]
 def wrap(s,n):
     s=re.sub(r' ([!?:»])',NB+r'\1',s).replace('« ','«'+NB); r=[]; l=''
     for w in s.split(' '):
@@ -105,15 +112,22 @@ def construire(UI,ST,extra=()):
             r.append([q[0].strip(' \u3000')]+[l for l in q[1:] if l.strip(' \u3000')])
         return r
     CO={'en':com('D1'),'jp':com('JP/D1')}
-    for l in rdl('menu_musiques.txt'): n,g,t,c=l.split('|',3); CO.setdefault(g,[None]*22)[int(n)-1]=[t]+[w for p in c.split('/') for w in wrap(p,38)]
+    for q in CO['en']:                                      # lignes anglaises coupees a 38 lettres : phrases refaites, puis repliees comme les traductions
+        p=[q[1]] if len(q)>1 else []
+        for a,b in zip(q[1:],q[2:]):
+            if len(a.rstrip())+1+len(b.split()[0])>38: p[-1]+=' '+b.strip()
+            else: p.append(b.strip())
+        q[1:]=[w for x in p for w in coupe(' '.join(x.split()))]
+    for l in rdl('menu_musiques.txt'): n,g,t,c=l.split('|',3); CO.setdefault(g,[None]*22)[int(n)-1]=[t]+[w for p in c.split('/') for w in coupe(p)]
+    TETE=[re.sub(r'^No\.\d+\s*','',l.strip(' \u3000')) for l in don('_MUSIC.TXT','JP/D1').split('\r\n')[0:440:20]]      # titres d'origine, affiches dans toutes les langues
     for g,v in CO.items():
         for i,q in enumerate(v):
-            if len(q)>17 or max(map(len,q))>38: err.append(('commentaire',g,i+1,len(q),max(map(len,q))))
+            if len(q)>18 or max(map(police.large,q))>160 or g!='jp' and any(not police.etroit(c) for x in q for c in x): err.append(('commentaire',g,i+1,len(q),max(map(len,q))))
     NO=[l.split('|') for l in open(ROOT+'/gen/musiques.txt',encoding='utf8').read().split('\n') if l[:4]=='4|G_' and 'G_NG' not in l]; assert len(NO)==22
     # lettres accentuees
     code={}; fonts=[]
     for i,L in enumerate(LAT):
-        a=''.join([q[3] for o in TX[L] for q in o if q[3]]+[q[2+i] for q in ui]+[s[1+i] for t in st for s in t]+[x for c in CO[L] for x in c]+list(dict(extra).get(L,()))); s=sorted({c for c in a if ord(c)>126}-set(SYM)-{NB}); lib=[c for c in FREE if c not in a]
+        a=''.join([q[3] for o in TX[L] for q in o if q[3]]+[q[2+i] for q in ui]+[s[1+i] for t in st for s in t]+list(dict(extra).get(L,()))); s=sorted({c for c in a if ord(c)>126}-set(SYM)-{NB}); lib=[c for c in FREE if c not in a]
         if len(s)>len(lib): err.append((L,len(s),'accents pour',len(lib),''.join(s)))
         code[L]=dict(zip(s,lib)); fonts.append([(lib[j],accent(c)) for j,c in enumerate(s) if j<len(lib)]); print(L,len(s),'lettres',''.join(s))
     lat=lambda L:lambda s:''.join(chr(SYM.index(c)+1) if c in SYM else code[L].get(c,c) if L in code else c for c in s)
@@ -122,12 +136,14 @@ def construire(UI,ST,extra=()):
     J12,J8=Glyphs(G12,12),Glyphs(G8,8); J12.enc('\u3000'+SYM); j12=lambda s:J12.enc(full(s)); [j12(x) for x in dict(extra).get('jp',())]
     enc={'en':lat('en'),**{L:lat(L) for L in LAT},'jp':J8.enc}
     out=['// GENERE par gen/menu_textes.py - ne pas editer\n#include "menu_lang_data.h"\n']; LL=('en',)+LAT+('jp',)
+    ACC=sorted({c for g,v in CO.items() if g!='jp' for q in v for x in q for c in x if ord(c)>126}); assert len(ACC)<=128; FONT=[police.glyphe(chr(c)) if police.etroit(chr(c)) else (0,[0]*8) for c in range(32,127)]+[police.glyphe(c) for c in ACC]
+    sal=lambda L,q:'\n'.join(J8.enc(x) if L=='jp' else ''.join(chr(127+ACC.index(c)) if c in ACC else c for c in x) for x in q)
     for L in LL:
         f=enc[L] if L!='jp' else j12
         for k,o in enumerate(TX[L]): out.append('static const EndOp %se%d[] = {%s};\n'%(L,k,',\n'.join('{E_%s,%d,%d,%s}'%(a,b,c,cs(e if e is None else f(e))) for a,b,c,e in o)))
-        for k,c in enumerate(CO[L]): out.append('static const char* const %sm%d[] = {%s,0};\n'%(L,k,','.join(cs(enc[L](x)) for x in c)))
     out.append('const EndOp* const endings[5][8] = {%s};\n'%','.join('{'+','.join('%se%d'%(L,k) for k in range(8))+'}' for L in LL))
-    out.append('const char* const* const mus_com[5][22] = {%s};\n'%','.join('{'+','.join('%sm%d'%(L,k) for k in range(22))+'}' for L in LL))
+    out.append('const char* const mus_com[5][22] = {%s};\n'%',\n'.join('{'+',\n'.join(cs(sal(L,q)) for q in CO[L])+'}' for L in LL))
+    out.append('const char* const mus_tete[22] = {%s};\nconst SmGlyph sm_font[] = {%s};\n'%(','.join(cs(J8.enc(t)) for t in TETE),','.join('{%d,{%s}}'%(w,','.join(map(str,b))) for w,b in FONT)))
     out.append('const char* const mus_nom[2][22] = {{%s},{%s}};\n'%tuple(','.join(cs(g('No.%-2d %s'%(k+1,q[c]))) for k,q in enumerate(NO)) for c,g in((2,str),(3,J8.enc))))
     px=lambda r:'0x%08X'%int(''.join('F' if v else '0' for v in r),16)
     R=dict(ui=[(q[0],[enc[L](q[1+i]) for i,L in enumerate(LL)]) for q in ui],st=[[[enc[L](s[i]) for s in t] for t in st] for i,L in enumerate(LL)],n12=len(J12.t),n8=len(J8.t),
@@ -135,5 +151,5 @@ def construire(UI,ST,extra=()):
      jp='const u8 jp12[N_JP12][12] = {%s};\nconst u8 jp8[N_JP8][8] = {%s};\n'%tuple(',\n'.join('{'+','.join('%d'%v for v in g)+'}' for g in J.t) for J in(J12,J8)),enc=enc,j12=j12)
     assert not err,'\n'.join(map(str,list(dict.fromkeys(map(str,err)))[:60]))
     open(ROOT+'/src/menu_lang_data.c','w',encoding='ascii',newline='\n').write(''.join(out))
-    open(ROOT+'/src/menu_lang_data.h','w',encoding='ascii',newline='\n').write('// GENERE par gen/menu_textes.py\n#pragma once\n#include <genesis.h>\nenum { E_END, E_PIC, E_LINE, E_KEY, E_CLEAR, E_MUSIC, E_MUSOFF, E_FADE, E_WAIT, E_SPEED };\ntypedef struct { u8 op, a; u16 b; const char* s; } EndOp;\nextern const EndOp* const endings[5][8];\nextern const char* const* const mus_com[5][22];\nextern const char* const mus_nom[2][22];\n')
+    open(ROOT+'/src/menu_lang_data.h','w',encoding='ascii',newline='\n').write('// GENERE par gen/menu_textes.py\n#pragma once\n#include <genesis.h>\nenum { E_END, E_PIC, E_LINE, E_KEY, E_CLEAR, E_MUSIC, E_MUSOFF, E_FADE, E_WAIT, E_SPEED, E_PAGE, E_BACK };\ntypedef struct { u8 op, a; u16 b; const char* s; } EndOp;\nextern const EndOp* const endings[5][8];\ntypedef struct { u8 w, b[8]; } SmGlyph;      // police etroite de la salle de musique : largeur, 8 lignes\nextern const SmGlyph sm_font[];      // ASCII, puis lettres accentuees a partir de 127\nextern const char* const mus_com[5][22];      // sous-titre, puis commentaire ; lignes de 160 pixels\nextern const char* const mus_tete[22];\nextern const char* const mus_nom[2][22];\n')
     print('japonais :',len(J12.t),'signes 8x12,',len(J8.t),'signes 8x8'); return R

@@ -63,7 +63,7 @@ pose:
 // ------------------------------------------------------------------ commun aux deux boss
 // Transition : des cases blanches recouvrent le decor (masques 0 a 7) puis se retirent sur le fond du boss (8 a 15)
 static void wipe4(u16 k) {
-    const u32* w = st0->wipe + k * 28; const u16 p = scPix >> 3, wh = T_BOSSBG + st0->nBossBg - 1;      // derniere tuile : blanche
+    const u32* w = st0->wipe + k * 28; const u16 p = scPix >> 3, wh = 15;      // tuile systeme : couleur 15 pleine
     for (u16 y = 0; y < 28; y++) {
         const u16 r = p + 27 - y; const u16* a = k >= 8 ? st0->bossMap + y * 32 : st0->rows + (st0->sections[r / 5] * 5 + 4 - r % 5) * 32; u16* d = wipeRow(y); u32 v = w[y];
         for (u16 x = 0; x < 28; x++, a++, v <<= 1) *d++ = (s32)v < 0 ? wh : *a;
@@ -83,12 +83,12 @@ static bool near4(s16 x, s16 y) { const s16 dx = PX(x) - px, dy = PX(y) - py; re
 static void toPoint(s16 x, s16 y) { bo.vx = bo.x < x ? 32 : bo.x > x ? -32 : 0; bo.vy = bo.y < y ? 16 : bo.y > y ? -16 : 0; bo.x += bo.vx; bo.y += bo.vy; }
 // ------------------------------------------------------------------ Marisa et ses quatre satellites, qui la protegent
 #define NSAT 4
-static struct { u8 st, a; s8 da; s16 r, dr, hp, x, y; } sat[NSAT];      // st : 0 libre, 1 s'eloigne, 2 tourne, 3 et plus : explose
+static struct { u8 st, a, hurt; s8 da; s16 r, dr, hp, x, y; } sat[NSAT];      // st : 0 libre, 1 s'eloigne, 2 tourne, 3 et plus : explose
 static u8 satN, mLast, mLastSat, mBare, mSub, mTick, mV, mCnt, b4Dir; static s8 mSpin; static s16 b4R, b4B;
 static void marisaStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_MARISA; bo.x = SP(192); bo.y = SP(64); bo.hp = bo.hpMax = 6000; bossPhase = 0; hitRx = hitRy = 14; memset(sat, 0, sizeof sat); satN = 0; mSpin = 2; }
 static void satAdd(void) {
     static const s16 HP[NSAT] = {220, 400, 280, 450}; u8 a = rnd();
-    for (u16 i = 0; i < NSAT; i++, a += 64) { sat[i].st = 1; sat[i].a = a; sat[i].da = mSpin; sat[i].r = 0; sat[i].dr = SP(2); sat[i].hp = HP[i]; }
+    for (u16 i = 0; i < NSAT; i++, a += 64) { sat[i].st = 1; sat[i].a = a; sat[i].da = mSpin; sat[i].r = 0; sat[i].hurt = 0; sat[i].dr = SP(2); sat[i].hp = HP[i]; }
 }
 static void satUpdate(void) {
     satN = 0;
@@ -97,7 +97,7 @@ static void satUpdate(void) {
         if (sat[i].st >= 3) { if (++sat[i].st >= 3 + 32) sat[i].st = 0; continue; }
         sat[i].a += sat[i].da; sat[i].r += sat[i].dr; if (sat[i].st == 1 && sat[i].r >= SP(64)) { sat[i].st = 2; sat[i].dr = 0; }
         const s16 X = sat[i].x = bo.x + (mul16(sin_tab[sat[i].a + 64], sat[i].r) >> 8), Y = sat[i].y = bo.y + (mul16(sin_tab[sat[i].a], sat[i].r) >> 8), x = PX(X), y = PX(Y);
-        if ((u16)(x + 8) < PF + 16 && (u16)(y + 8) < PF + 16) { const u16 d = hitShots(x, y, 7, 7) + bombHits() + beamHit(x, y, 7, 7); PTS(d); sat[i].hp -= d; }
+        if ((u16)(x + 8) < PF + 16 && (u16)(y + 8) < PF + 16) { const u16 d = hitShots(x, y, 7, 7) + bombHits() + beamHit(x, y, 7, 7); PTS(d); sat[i].hp -= d; if (d) sat[i].hurt = 1; }
         if (sat[i].hp <= 0) { sat[i].st = 3; se(SE_KILL); PTS(5120); for (u16 k = 0; k < 6; k++) spark(FX(x), FX(y), rnd(), 1); continue; }
         if (near4(X, Y)) touch = TRUE;
         satN++;
@@ -112,9 +112,9 @@ static void lineDots(s16 x0, s16 y0, s16 x1, s16 y1, u16 at) {      // pointille
     for (u16 i = n; i--; x += dx, y += dy) { const u16 a = x >> 6, b = y >> 6; if (a < 224 && b < 224) { u16* m = MAPROW0 + 32 + ((b & 0xF8) << 2) + (a >> 3); if (!*m) *m = at | (a & 4) << 9 | (b & 4) << 10; } }
 }
 static void marisaDraw(void) {
-    s16 fx = 0, fy = 0, lx = 0, ly = 0; u16 n = 0; const u16 at = 0x8000 | TA(2, T_CDOT);
+    s16 fx = 0, fy = 0, lx = 0, ly = 0; u16 n = 0; const u16 at = dotAt(9);
     for (u16 i = 0; i < NSAT; i++) if (sat[i].st) {
-        const s16 x = PX(sat[i].x), y = PX(sat[i].y); if ((u16)(x + 12) < PF + 24 && (u16)(y + 12) < PF + 24) spr(x - 12, y - 12, SZ(3, 3), TA(2, sat[i].st < 3 ? T_SAT + i * 9 : T_ENEMY + ((sat[i].st - 3) >> 2) * 9));
+        const s16 x = PX(sat[i].x), y = PX(sat[i].y); if ((u16)(x + 12) < PF + 24 && (u16)(y + 12) < PF + 24) spr(x - 12, y - 12, SZ(3, 3), TA(2, sat[i].st < 3 ? T_SAT + i * 9 : T_ENEMY + ((sat[i].st - 3) >> 2) * 9) | SILH(sat[i].hurt && sat[i].st < 3)); sat[i].hurt = 0;
         if (sat[i].st >= 3) continue;
         if (n++) lineDots(lx, ly, x, y, at); else { fx = x; fy = y; }
         lx = x; ly = y;
@@ -123,7 +123,7 @@ static void marisaDraw(void) {
 }
 static u8 mPrep(u16 f) {                        // 0 = attendre, 2 = premiere image du motif
     const s16 x = bo.x - SP(20), y = bo.y - SP(8);
-    if (bo.mode >= 1 && bo.mode <= 6 && (f == 32 || f == 34 || f == 36)) gatherAdd(x, y, SP(256), 16, -2, 7, NULL);
+    if (bo.mode >= 1 && bo.mode <= 6 && (f == 32 || f == 34 || f == 36)) gatherAdd(x, y, SP(256), 16, -2, f == 32 ? 3 : 2, NULL);
     if (f == 16) { bo.pat = 2; se(SE_CHARGE); } else if (f == 30) circAdd(x, y, FALSE, 3); else if (f >= 44 && f < 64) bo.pat = (f - 32) >> 2; else if (f == 64) { bo.pat = 2; se(SE_BLAST); return 2; }
     return f >= 64;
 }
@@ -145,7 +145,7 @@ static void mSeq(s16 x, s16 y, bool one) {       // gerbes irregulieres qui bala
 static void mPattern(u16 f) {
     const u8 p = mPrep(f); const s16 x = bo.x - SP(20), y = bo.y - SP(8); const u8 m = bo.mode; static s16 last;
     if (!m) {                                   // appel des satellites
-        if (f == 32 || f == 34 || f == 36) gatherAdd(bo.x, bo.y, SP(256), 32, -2, 9, NULL); else if (f == 64) { satAdd(); mSpin = -mSpin; } else if (f >= 96) mEnd();
+        if (f == 32 || f == 34 || f == 36) gatherAdd(bo.x, bo.y, SP(256), 32, -2, f == 34 ? 8 : 9, NULL); else if (f == 64) { satAdd(); mSpin = -mSpin; } else if (f >= 96) mEnd();
         return;
     }
     if (!p) return;
@@ -267,17 +267,17 @@ static void marisaUpdate(void) {
         bgBoss(); bossPhase = 2; bo.seen = 0; bo.mode = 10; bo.f = 0; bo.pat = 1; mBare = 1; mSub = 0; mLast = 10; mLastSat = 0; mTick = 0; return;
     }
     if (bo.mode == 255) mMove(f); else mPattern(f);
-    if (bo.seen >= 52) { bo.seen = 0; boom(PX(bo.x) - 14, PX(bo.y)); boom(PX(bo.x) + 14, PX(bo.y)); bossEnd(); beaten = 0; return; }
+    if (bo.seen >= 52) { bo.seen = 0; bossEnd(ET_HORIZ); beaten = 0; return; }
     const s16 h = bo.hp; hurtBoss(&bo, TRUE); if (satN && bo.hp < h) bo.hp = h - divu(h - bo.hp, satN + 1);      // chaque satellite en vie partage les degats
     if (!(stageT & 3)) { if (!b4Dir) { if ((b4B += 2) >= 192) b4Dir = 1; } else if ((b4B -= 2) <= 38) b4Dir = 0; pal0 = PC(0, 0, b4B); }
-    if (bo.hp <= 0) { boom(PX(bo.x) - 14, PX(bo.y)); boom(PX(bo.x) + 14, PX(bo.y)); sparkRing(bo.x, bo.y, 2); bossEnd(); satUpdate(); return; }
-    if (mSub < 3 && bo.hp <= PAL[mSub]) { phaseWon(FALSE, 10); mSub++; }
+    if (bo.hp <= 0) { bossEnd(ET_HORIZ); satUpdate(); return; }
+    if (mSub < 3 && bo.hp <= PAL[mSub]) { phaseWon(FALSE, 10, mSub); mSub++; }
     bo.hpEnd = 0; satUpdate();
 }
 // ------------------------------------------------------------------ Reimu et ses orbes : ils tournent autour d'elle, s'echappent, rebondissent sur les cotes et tombent ; ils arretent les tirs
 #define NORB 32
 static struct { u8 st, a; s8 da; u8 v, blue; s16 r, x, y, ox, oy, vx, vy; } orb[NORB];      // st : 0 libre, 1 en mouvement, sinon images de rotation restantes + 1
-static u8 orbN, oBlue, oA4, rSub, rTwin, rA8, rCnt, rTrail; static s8 oDa; static s16 rTx[8], rTy[8];
+static u8 orbN, oBlue, oA4, rSub, rTwin, rA8, rCnt, rTrail; static s8 oDa; static s16 rTx, rTy;
 static void reimuStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_REIMU; bo.x = SP(192); bo.y = SP(64); bo.hp = bo.hpMax = 9100; bo.hpEnd = 9100; bossPhase = 0; bo.pat = 8; hitRx = hitRy = 14; memset(orb, 0, sizeof orb); orbN = rTrail = rA8 = 0; }
 static void orbGo(u16 i) { orb[i].st = 1; vel(&orb[i].vx, &orb[i].vy, orb[i].a, orb[i].v); }
 static void orbMove(s16 x, s16 y, u8 a) { for (u16 i = 0; i < NORB; i++) if (!orb[i].st) { orb[i].a = a; orb[i].v = 0x38; orb[i].blue = oBlue; orb[i].x = x; orb[i].y = y; orbGo(i); return; } }
@@ -301,20 +301,22 @@ static void orbUpdate(void) {
     }
 }
 static void reimuDraw(void) {
-    if (rTrail && (frame & 1)) { const u16 k = (stageT + 4) & 7; const s16 x = rTx[k] - 32, y = rTy[k] - 32; for (u16 i = 0; i < 4; i++) spr(x + (i & 1) * 32, y + (i >> 1) * 32, SZ(4, 4), TA(3, T_DYN + 12 + i * 16)); }      // image remanente pendant ses glissades
+    const bool bl = rTrail && !(sp[-1].attribut & 0x2000) && !(inv && !(stageT & 3));      // pendant ses glissades, sa silhouette bleu pale a sa place d'avant ; blanche si elle est touchee, la palette 3 etant prise
+    if (bl != p3Blue && !tone) { static u16 b[15]; p3Blue = bl; if (bl) for (u16 i = 0; i < 15; i++) b[i] = palS[46]; DMA_queueDma(DMA_CRAM, bl ? b : palS + 49, 98, 15, 2); }
+    if (rTrail) for (u16 i = 0; i < 4; i++) spr(rTx - 32 + (i & 1) * 32, rTy - 32 + (i >> 1) * 32, SZ(4, 4), TA(3, T_DYN + 12 + i * 16));
     for (u16 k = 0, i = frame & 31; k < NORB && spi < 70; k++, i = (i + 1) & 31) if (orb[i].st) { const s16 y = PX(orb[i].y); if (y > -12) spr(PX(orb[i].x) - 12, y - 12, SZ(3, 3), TA(2, T_SAT + (((stageT + i) & 7) >> 1) * 9 + (orb[i].blue ? 0 : 36))); }
 }
 static u8 rPrep(u16 f) {                        // le baton decrit un cercle ; 0 = attendre, 2 = premiere image du motif
     const s16 x = bo.x + SP(4), y = bo.y - SP(28);
-    if (f == 14 || f == 16 || f == 18) { gatherAdd(x, y, SP(256), 16, -2, 9, NULL); if (f == 14) { bo.pat = 9; se(SE_CHARGE); } }
+    if (f == 14 || f == 16 || f == 18) { gatherAdd(x, y, SP(256), 16, -2, f == 14 ? 9 : 8, NULL); if (f == 14) { bo.pat = 9; se(SE_CHARGE); } }
     else if (f >= 22 && f <= 42) { if (!((f - 22) & 3)) bo.pat = 10 + ((f - 22) >> 2); if (f == 30) circAdd(x, y, FALSE, 3); }
     else if (f == 46) { bo.pat = 9; se(SE_KILL); return 2; }
     return f >= 46;
 }
 static void rEnd(void) { bo.pat = 8; bo.f = 0; bo.mode = 255; }
 static void rSlide(u16 f, s8 s) {                // glissade en trois temps
-    const u8 k = bo.seen % 3; if (f == 1) { rTrail = 1; for (u16 i = 0; i < 8; i++) { rTx[i] = PX(bo.x); rTy[i] = PX(bo.y); } bo.vx = s * (k == 1 ? SP(4) : SP(-4)); bo.vy = s * (k == 0 ? 16 : k == 1 ? 0 : -16); }
-    rTx[stageT & 7] = PX(bo.x); rTy[stageT & 7] = PX(bo.y); bo.x += bo.vx; bo.y += bo.vy;
+    const u8 k = bo.seen % 3; if (f == 1) { rTrail = 1; bo.vx = s * (k == 1 ? SP(4) : SP(-4)); bo.vy = s * (k == 0 ? 16 : k == 1 ? 0 : -16); }
+    rTx = PX(bo.x); rTy = PX(bo.y); bo.x += bo.vx; bo.y += bo.vy;
     if (f >= (k == 1 ? 64 : 32)) { bo.seen++; bo.mode = bo.seen & 1; bo.f = 0; rTrail = 0; }
 }
 static void rFans(u16 f) {                      // phase 2, motif 0 : eventails qui suivent le joueur
@@ -377,8 +379,8 @@ static void rRain(u16 f) {                      // phase 8, motif 0 : orbes lanc
     if (f >= 180) { bo.f = 0; bo.mode = 255; oDa = -oDa; }
 }
 static void rPulse(void) { if (!b4Dir) { if (++b4R >= 240) b4Dir = 1; } else if (--b4R <= 64) b4Dir = 0; pal0 = PC(b4R, 0, b4B); }
-static bool rHit(u8 n) {                        // fin d'une phase : assez de motifs, ou points de vie au palier
-    if (bo.seen < n) { hurtBoss(&bo, TRUE); if (bo.hp > bo.hpEnd) return FALSE; phaseWon(FALSE, 10); } else phaseWon(TRUE, 0);
+static bool rHit(u8 n, u8 type) {                        // fin d'une phase : assez de motifs, ou points de vie au palier
+    if (bo.seen < n) { hurtBoss(&bo, TRUE); if (bo.hp > bo.hpEnd) return FALSE; phaseWon(FALSE, 10, type); } else phaseWon(TRUE, 0, type);
     return TRUE;
 }
 static void rNext(s16 end, s8 da) { nextPhase(end); bo.pat = 9; bo.vx = 0; rTrail = 0; oDa = da; }
@@ -391,21 +393,21 @@ static void reimuUpdate(void) {
         hurtBoss(&bo, FALSE); if (f > 96) { bossPhase = 1; bo.f = 0; b4R = 128; b4B = 224; b4Dir = 0; pal0 = PC(128, 0, 224); se(SE_BOMB); wipeInit(); } return;
     case 1: rPulse(); hurtBoss(&bo, FALSE); if (f < 64) { if ((f & 3) == 1) wipe4(f >> 2); return; }
         bgBoss(); bo.hpEnd = 9100; rNext(7900, 4); return;
-    case 2: if (bo.mode == 255) rSlide(f, 1); else if (bo.mode) rHoming(f); else rFans(f); rPulse(); if (rHit(9)) rNext(6300, 4); break;
+    case 2: if (bo.mode == 255) rSlide(f, 1); else if (bo.mode) rHoming(f); else rFans(f); rPulse(); if (rHit(9, ET_CIRCLE)) rNext(6300, 4); break;
     case 3: toPoint(SP(192), SP(96)); rPulse(); hurtBoss(&bo, TRUE); if (f >= 64) { rBegin(4); oBlue = 1; rSub = 0; } break;
     case 4: if (bo.mode < 3) rOrbs(f); else if (bo.mode == 3) rRings(f); else { bo.seen++; rSub = rSub > 2 ? 0 : random() & 1 ? rSub + 1 : 3; bo.mode = rSub; bo.f = 0; }
-        rPulse(); if (rHit(18)) rNext(4500, oDa); break;
+        rPulse(); if (rHit(18, ET_NW_SE)) rNext(4500, oDa); break;
     case 5: toPoint(bo.x, SP(128)); rPulse(); hurtBoss(&bo, TRUE); if (f >= 64) rBegin(4); break;
-    case 6: if (bo.mode == 255) rSlide(f, -1); else if (bo.mode) rSpray(f); else rWall(f); rPulse(); if (rHit(11)) rNext(2700, 4); break;
+    case 6: if (bo.mode == 255) rSlide(f, -1); else if (bo.mode) rSpray(f); else rWall(f); rPulse(); if (rHit(11, ET_SW_NE)) rNext(2700, 4); break;
     case 7: toPoint(SP(192), SP(96)); rPulse(); hurtBoss(&bo, TRUE); if (f >= 64) { rBegin(0x12); oBlue = 0; } break;
-    case 8: if (bo.mode == 255) { bo.seen++; bo.mode = bo.seen & 1; bo.f = 0; } else if (bo.mode) rCross(f); else rRain(f); rPulse(); if (rHit(10)) rNext(900, 3); break;
-    case 9: if (bo.mode == 255) rSlide(f, 1); else if (bo.mode) rStacks(f); else rWall(f); rPulse(); if (rHit(12)) { rNext(0, 3); b4R = 60; } break;
+    case 8: if (bo.mode == 255) { bo.seen++; bo.mode = bo.seen & 1; bo.f = 0; } else if (bo.mode) rCross(f); else rRain(f); rPulse(); if (rHit(10, ET_HORIZ)) rNext(900, 3); break;
+    case 9: if (bo.mode == 255) rSlide(f, 1); else if (bo.mode) rStacks(f); else rWall(f); rPulse(); if (rHit(12, ET_VERT)) { rNext(0, 3); b4R = 60; } break;
     case 10: toPoint(SP(192), SP(96)); b4R = min(b4R + 3, 255); b4B = max(b4B - 2, 0); pal0 = PC(b4R, 0, b4B); hurtBoss(&bo, TRUE); if (f >= 64) rBegin(4); break;
     default:                                    // derniere attaque : files dans huit directions
         if (f == 32) bo.pat = 16;
         if (f >= 32 && !(f & 15)) { oFire(BST_PELLET, G_STACK, rnd(), 24, 0, 4, 10); tuneT(&tp); const s16 x = around(bo.x), y = around(bo.y); for (u16 i = 0; i < 8; i++, tp.angle += 0x20) add(&tp, x, y, REG); se(SE_KILL); }
         hurtBoss(&bo, TRUE);
-        if (bo.hp <= 0 || f >= 1000) { boom(PX(bo.x) - 14, PX(bo.y)); boom(PX(bo.x) + 14, PX(bo.y)); sparkRing(bo.x, bo.y, 2); bossEnd(); }
+        if (bo.hp <= 0 || f >= 1000) { bossEnd(ET_HORIZ); }
     }
     if (bo.pat >= 16) bo.pat = 16 + ((stageT & 15) >> 2);
     orbUpdate();

@@ -9,9 +9,9 @@ static void perf(s16 d) { s16 v = playperf + d, lo = stageN == EXTRA ? 16 : RK(4
 static char popS[20]; static u8 popN, popF; static u32 popV;
 static void popup(const char* s, u32 v) { if (popF && popF < 64) return; popN = strlen(s); memcpy(popS, s, popN + 1); popV = v; popF = 1; }
 // ------------------------------------------------------------------ valeurs affichees (deux chiffres par tuile, dans le plan des boulettes)
-#define NPN 56
-typedef struct { u8 t, n, yel; s16 x, y; u8 d[3]; } Pnum; static Pnum pn[NPN]; static u8 pnI; static u16 pnK;      // pnK valeurs vivantes, juste avant pnI : elles durent toutes 36 images
-static void points10(s16 X, s16 Y, u16 v, bool yel) {          // v en dizaines
+#define NPN 96
+typedef struct { u8 t, n, yel;      /* 1 : jaune ; 2 : suivi de x2 */ s16 x, y; u8 d[3]; } Pnum; static Pnum pn[NPN]; static u8 pnI; static u16 pnK;      // pnK valeurs vivantes, juste avant pnI : elles durent toutes 36 images
+static void points10(s16 X, s16 Y, u16 v, u8 yel) {            // v en dizaines
     Pnum* p = &pn[pnI]; if (++pnI >= NPN) pnI = 0; if (!p->t) pnK++;
     u16 q = v / 10; u8 b[3]; u16 n = 0; b[n++] = (v - q * 10) * 10; while (q) { u16 h = q / 100; b[n++] = q - h * 100; q = h; }
     p->n = n; if (n > 1 && b[n - 1] < 10) p->d[0] = 100 + b[n - 1]; else p->d[0] = b[n - 1];
@@ -25,8 +25,9 @@ static void pnDraw(void) {
     for (u16 half = 0; half < 2; half++, p = pn + NPN - w, z = pn + NPN) for (; p < z; p++) if (p->t) {
         if (p->t == 1) pnK--;
         u16 a = 36 - p->t--; s16 r = (p->y - (a < 24 ? 0 : UP[a - 24])) >> 3, c = p->x >> 3; if ((u16)r >= 28) continue;
-        u16* m = MAPROW0 + (r + 1) * 32 + c, at = 0x8000 | (p->yel ? 3 << 13 : 0);
+        u16* m = MAPROW0 + (r + 1) * 32 + c, at = 0x8000 | (p->yel & 1 ? 2 << 13 : 0);
         for (u16 i = 0; i < p->n; i++, c++, m++) if ((u16)c < 28 && !*m) *m = at + T_NUM + p->d[i];
+        if ((p->yel & 2) && (u16)c < 28 && !*m) *m = at + T_X2;
     }
 }
 static void bonusUnits(u16 n, u16 unit, s16 X, s16 Y) {        // n nombres jaunes autour du boss ; le total deborde sur 16 bits, comme l'original
@@ -34,8 +35,10 @@ static void bonusUnits(u16 n, u16 unit, s16 X, s16 Y) {        // n nombres jaun
     while (n--) { s16 x = X - SP(64) + (random() & 2047); points10(clamp(x, 0, SP(384)), Y - SP(64) + (random() & 2047), unit, TRUE); }
 }
 // ------------------------------------------------------------------ objets
+#define NSPL 8
+static struct { u8 t; s16 x, y; } spl[NSPL]; static u8 splI;      // eclaboussures (item_splashes_add)
 static void drop(s16 X, s16 Y, u8 type) {
-    for (Item* i = items; i < items + NI; i++) if (!i->on) { *i = (Item){X, Y, 0, -SP(3), type, 1}; if (i - items >= itHi) itHi = i - items + 1; res.spawned++; return; }
+    for (Item* i = items; i < items + NI; i++) if (!i->on) { *i = (Item){X, Y, 0, -SP(3), type, 1}; if (i - items >= itHi) itHi = i - items + 1; res.spawned++; if (!spl[splI].t) { spl[splI].t = 1; spl[splI].x = PX(X); spl[splI].y = PX(Y); } splI = (splI + 1) & (NSPL - 1); return; }
 }
 static u8 dropN;                                // tire au hasard au debut de chaque niveau
 static void dropNext(s16 X, s16 Y) {            // un ennemi sur deux, selon la table ENEMY_DROPS 
@@ -51,13 +54,17 @@ static void missDrops(void) {                   // cinq objets projetes a la mor
 static void clearSoon(void) { if (clearT < 20) clearT = 20; }
 static void wipe(u16 units) { decN = 0; if (units) decStart(); PTS(mulu(NBUL, units)); ctx.count = 0; ny = 0; fogClear();  }
 static void clearBullets(void) { wipe(100); clearSoon(); }      // chaque boulette vaut 1000
-static void zap(bool pts) {                     // boss vaincu : valeur croissante par boulette, 10000 au plus en Easy, 20000 dans l'Extra, 16000 sinon ; Extra : une boulette sur quatre devient un point
-    fogFlush(); const u16 mx = stageN == EXTRA ? 2000 : rank ? 1600 : 1000; u16 v = 1, st1 = 1, n = 0; u32 sum = 0;
-    for (u16 l = 0; l < 2; l++) { const Bullet* b = l ? young : bullets; for (u16 c = l ? ny : ctx.count; c--; b++, n++) {
-        sum += v; if (n < 48 || (pts && !(n & 3))) { s16 X = mul16(b->x >> 6, 7022) >> 8, Y = mul16(b->y >> 6, 7022) >> 8; if (n < 48) points10(X, Y, v, FALSE); if (pts && !(n & 3)) drop(X, Y, I_POINT); }
-        v += st1; st1 += 3; if (v > mx) v = mx; if (st1 > 2000) st1 = 2000; } }
-    if (sum) { PTS(sum); popup("Bonus", sum * 10); }
-    wipe(0); if (clearT < 16) clearT = 16;
+// Boss vaincu : les boulettes se figent, se dissolvent en 16 images et laissent chacune un nombre, de valeur croissante, 10000 au plus en Easy, 20000 dans l'Extra, 16000 sinon
+static u32 zapStep(u16 n, bool num) {
+    const u16 mx = stageN == EXTRA ? 2000 : rank ? 1600 : 1000; u16 v = 1, st1 = 1; u32 sum = 0;
+    for (const Bullet* b = bullets; n--; b++) { sum += v; if (num) points10(mul16(b->x >> 6, 7022) >> 8, mul16(b->y >> 6, 7022) >> 8, v, 0); v += st1; st1 += 3; if (v > mx) v = mx; if (st1 > 2000) st1 = 2000; }
+    return sum;
+}
+static void zapNums(void) { zapOn = 0; zapStep(min(decN, 56), TRUE); }      // 56 nombres au plus, en plus des 40 du bonus
+static void zap(void) {
+    fogFlush(); const u32 sum = zapStep(ctx.count + ny, FALSE); if (sum) { PTS(sum); popup("Bonus", sum * 10); }
+    decStart(); const u16 n = decN; for (u16 i = 0; i < n; i++) bullets[i].vx = bullets[i].vy = 0;
+    wipe(0); decN = n; zapOn = 1; if (clearT < 18) clearT = 18;
 }
 static const u16 dreamV[8] = {0, 100, 200, 400, 600, 800, 1000, 1280};      // DREAM_SCORE_PER_ITEMS : valeur ajoutee a chaque point ramasse
 static void extend(void) { if (lives < 98) lives++; popup("Extend!!", 0); se(SE_EXTEND); }
@@ -82,7 +89,7 @@ static void collect(Item* i) {
     case I_1UP: perf(3); extend(); break;
     case I_FULLPOWER: fullPower();
     }
-    PTS(pull ? v << 1 : v); points10(i->x, i->y, v, yel); if (pfItems >= 32) { pfItems -= 32; perf(1); }
+    PTS(pull ? v << 1 : v); points10(i->x, i->y, v, yel | (pull ? 2 : 0)); if (pfItems >= 32) { pfItems -= 32; perf(1); }
     se(SE_ITEM); i->on = 0;
 }
 static void itemsUpdate(void) {

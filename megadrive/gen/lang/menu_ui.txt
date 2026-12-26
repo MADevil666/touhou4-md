@@ -91,12 +91,15 @@ B_Q2|Hard Rank: x 1.2|Mode Hard : x 1.2|Modo Hard: x 1.2|Modo Hard: x 1.2|難易
 B_Q3|Lunatic Rank: x 1.4|Mode Lunatic : x 1.4|Modo Lunatic: x 1.4|Modo Lunatic: x 1.4|難易度ボーナス（Ｌｕｎａｔｉｃ）　×　１．４
 B_TOT|Bonus Total|Bonus total|Bonus total|Bônus total|ボーナス合計
 B_BOMB|Bomb Extend!!|Bombe en plus !!|¡¡Bomba extra!!|Bomba extra!!|Bomb Extend!!
-K_CONT|Continue?|Continuer ?|¿Continuar?|Continuar?|Continue?
-K_YES|Yes|Oui|Sí|Sim|Yes
-K_NO|No|Non|No|Não|No
-K_CRED|Credits left: |Crédits : |Créditos: |Créditos: |Credits left: 
+K_CONT|CONTINUE ?|CONTINUER ?|¿CONTINUAR?|CONTINUAR?|CONTINUE ?
+K_YES|YES|OUI|SÍ|SIM|YES
+K_NO|NO|NON|NO|NÃO|NO
+K_CRED|CREDITS :|CRÉDITS :|CRÉDITOS:|CRÉDITOS:|CREDITS :
 K_OVER|GAME OVER|FIN DE PARTIE|FIN DE LA PARTIDA|FIM DE JOGO|GAME OVER
 X_INN|Cute Devil ~ Innocence|Cute Devil ~ Innocence|Cute Devil ~ Innocence|Cute Devil ~ Innocence|かわいい悪魔　～ Innocence
 X_ALL|All Clear!!|Jeu terminé !!|¡¡Juego completo!!|Jogo completo!!|All Clear!!
 X_REM|Player Rem. x 30000|Vies x 30000|Vidas x 30000|Vidas x 30000|残り人数　×　　３００００
 X_REM6|Player Rem. x 10000|Vies x 10000|Vidas x 10000|Vidas x 10000|残り人数　×　　１００００
+P_PAUSE|PAUSE|PAUSE|PAUSA|PAUSA|中断
+P_GO|RESUME|REPRENDRE|CONTINUAR|CONTINUAR|再開
+P_QUIT|QUIT|QUITTER|SALIR|SAIR|終了

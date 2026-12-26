@@ -65,20 +65,25 @@ for k,(q,cache) in enumerate(((qi[:224],CA),(qi[224:],CB))):
     for x0,y0 in cache: hid[-(-y0//8):(y0+136)//8,-(-x0//8):(x0+128)//8]=True
     if k: b=Bank(); b.add(np.full((8,8),2)); m=[0 if hid[i//40,i%40] else b.add(q[i//40*8:i//40*8+8,i%40*8:i%40*8+8]) for i in range(1120)]
     m=[(0 if hid[i//40,i%40] else t|0x8000) for i,t in enumerate(m)]; sel.append((b.t,m)); print('fond du choix',len(b.t),'tuiles')
-# ---------- salle de musique : fond uni et titre peint ; polygones tournants (1 bit par point, 64x64, 8 angles par periode)
-x,im,p=ecran('MUSIC.PI'); b=int(np.bincount(im.ravel()).argmax()); qi,qa,qp=quant(grain(x,5),1,fixed=[tuple(p[b])]); mb=Bank(); mb.add(np.ones((8,8),int)); mmap=amap(mb,qi,qa); vue.append(rendu(qi,qa,qp)); print('musique',len(mb.t),'tuiles ; fond',b,p[b],'polygones',p[b|1],'textes',p[3],p[5],p[7]); poly=[]
-for n in(3,4,5,6):
-    for k in range(8):
-        G=Image.new('1',(512,512)); A=[2*np.pi*(i/n+k/8/n) for i in range(n)]; ImageDraw.Draw(G).polygon([(256+252*np.cos(a),256+252*np.sin(a)) for a in A],fill=1)
-        g=(np.asarray(G).reshape(64,8,64,8).mean((1,3))>.5).astype(np.uint8); by=np.packbits(g,1)                     # 64 lignes de 8 octets
-        poly+=[int(by[ry+y,cx+x_]) for ry in(0,32) for cx in(0,4) for x_ in range(4) for y in range(32)]
+# ---------- salle de musique : l'image (plan A) et le ciel etoile qu'elle cache, visible dans les polygones (plan B, src/salle.h) ; dans l'original les polygones allument le bit 0 des couleurs
+im,p=pi(rd('MUSIC.PI','D1')); demi=lambda m:reduce(m.astype(float)[...,None],200,320)[...,0]; assert not im[np.isin(im,(1,3,5,7,8,11,15))].size
+def plan(a,vide):
+    T=[vide]; cle={vide.tobytes():0}; m=[]
+    for t in(a[y:y+8,x:x+8].copy() for y in range(0,224,8) for x in range(0,320,8)):
+        if t.tobytes() not in cle: cle[t.tobytes()]=len(T); T.append(t)
+        m.append(cle[t.tobytes()])
+    return T,m
+sky=np.ones((224,320),int); v=im.reshape(200,2,320,2); sky[12:212]=np.where((v==14).any((1,3)),4,np.where((v==12).any((1,3)),3,np.where((v==10).any((1,3)),2,1)))      # un point sur deux : la plus claire des quatre
+A=np.zeros((224,320),int); c=demi(im==9); l=demi(im==13); q=np.where(c+l>.4,5,0); q[l>.25]=6; q[l>.6]=7; A[12:212]=q
+SK,smap=plan(sky,np.ones((8,8),int)); SP,pmap=plan(A,np.zeros((8,8),int)); C=[p[0],p[1],p[11],p[13],p[15],p[9],(np.asarray(p[9],int)+p[13])//2,p[13]]; spal_=[md(c) for c in C]+[0]*8
+print('salle de musique : ciel',len(SK),'tuiles, image',len(SP)); a=np.array(C,np.uint8); vue+=[a[A],a[np.where(A>0,A,sky)]]
 # ---------- ecriture
 D=[('u32','zun_tiles',tw(z.t),'0x%08X',8),('u16','zun_map',zmap,'0x%04X'),('u32','fire_tiles',tw(fire),'0x%08X',8),('u16','zun_pal',fl(zpal),'0x%04X'),
  ('u32','gl_tiles',tw(gb.t),'0x%08X',8),('u16','gl_map',gmap,'0x%04X'),('u16','gl_pal',fl(gpal),'0x%04X'),
  ('u32','ti_tiles',tw(ti.t),'0x%08X',8),('u16','ti_map',tmap,'0x%04X'),('u16','ti_pal',fl(tpal+[mpal]),'0x%04X'),('u32','menu_tiles',tw(lab),'0x%08X',8),('u32','cur_tiles',tw(ctiles),'0x%08X',8),
  ('u32','sel_tiles',tw(sel[0][0]),'0x%08X',8),('u16','sel_map',sel[0][1],'0x%04X'),('u32','selb_tiles',tw(sel[1][0]),'0x%08X',8),('u16','selb_map',sel[1][1],'0x%04X'),('u32','sel_pic',tw(port),'0x%08X',8),('u16','sel_pal',spal+fl(ppal),'0x%04X'),
- ('u32','mus_tiles',tw(mb.t),'0x%08X',8),('u16','mus_map',mmap,'0x%04X'),('u16','mus_pal',PAL(qp[0]),'0x%04X'),('u16','mus_cols',[md(p[c]) for c in(b|1,3,5,7)],'0x%04X'),('u8','mus_poly',poly,'%d',32)]
-ecrire('menu_titre',D,f'#define N_ZUN {len(z.t)}\n#define N_FIRE {len(fire)}\n#define N_GL {len(gb.t)}\n#define N_TITRE {len(ti.t)}\n#define N_SELA {len(sel[0][0])}\n#define N_SELB {len(sel[1][0])}\n#define N_MUSBG {len(mb.t)}\n#define N_LABELS {nl}\n')
+ ('u32','sm_sky',tw(SK),'0x%08X',8),('u16','sm_skymap',[16+k for k in smap],'%d'),('u32','sm_pic',tw(SP),'0x%08X',8),('u16','sm_picmap',pmap,'%d'),('u16','sm_pal',spal_,'0x%04X'),('u16','sm_cols',[md(p[c]) for c in(3,5,7)],'0x%04X')]
+ecrire('menu_titre',D,f'#define N_ZUN {len(z.t)}\n#define N_FIRE {len(fire)}\n#define N_GL {len(gb.t)}\n#define N_TITRE {len(ti.t)}\n#define N_SELA {len(sel[0][0])}\n#define N_SELB {len(sel[1][0])}\n#define N_SMSKY {len(SK)}\n#define N_SMPIC {len(SP)}\n#define N_LABELS {nl}\n')
 if len(sys.argv)>1:
     W_=max(v.shape[1] for v in vue)*2+10; x0=y0=h=0; O=Image.new('RGB',(1320,3400),(60,60,60))
     for v in vue:

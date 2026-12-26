@@ -49,8 +49,10 @@
 !/megadrive/src/bullets.h
 !/megadrive/src/bullets.s
 !/megadrive/src/danmaku.h
+!/megadrive/src/dialogue.h
 !/megadrive/src/drv_xgm2.s
 !/megadrive/src/enemies.s
+!/megadrive/src/explosion.h
 !/megadrive/src/items.h
 !/megadrive/src/lang.h
 !/megadrive/src/menu.h
@@ -58,7 +60,10 @@
 !/megadrive/src/menu_fins.h
 !/megadrive/src/menu_records.h
 !/megadrive/src/menu_titre.h
+!/megadrive/src/oeil.h
 !/megadrive/src/overlay.h
+!/megadrive/src/salle.h
+!/megadrive/src/salle.s
 !/megadrive/src/shots.s
 !/megadrive/res/
 /megadrive/res/*

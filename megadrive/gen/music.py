@@ -253,7 +253,7 @@ def seul(f):
     return s.getvalue().strip(),F,G,deb,[(next(k for k,i in B.i.items() if i==n+1)[0],x) for n,x in enumerate(B.l)]
 if __name__=='__main__':
     JEU=[(n,'G_'+f) for n,f in zip('stage stage1b orange stage2 kurumi stage3 elly stage4 reimu marisa stage5 yuuka5 stage6 yuuka6 stage7 mugetsu gengetsu'.split(),'ST00 ST10 ST00B ST01 ST01B ST02 ST02B ST03 ST03C ST03B ST04 ST04B ST05 ST05B ST06 ST06B ST06C'.split())]
-    MENU=[('title','G_OP'),('end1','G_END1'),('end2','G_END2'),('staff','G_STAFF'),('name','G_NAME')]
+    MENU=[('title','G_OP'),('end1','G_END1'),('end2','G_END2'),('staff','G_STAFF'),('name','G_NAME'),('logo','LOGO')]
     P=[('jeu',JEU),('menu',MENU)]; noms=[(n,k,i) for k,(_,L) in enumerate(P) for i,(n,f) in enumerate(L)]
     with ProcessPoolExecutor(8) as e: R=list(e.map(seul,[f for _,L in P for n,f in L],chunksize=1))
     # numeros provisoires -> definitifs : la batterie est commune a tous les paquets, les notes sont propres au leur

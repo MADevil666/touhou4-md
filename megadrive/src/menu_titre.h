@@ -19,7 +19,10 @@ static void zunSoft(void) {
     memcpy(ePal, zun_pal, 96); for (u16 i = 16; i < 48; i++) eBuf[i] = ePal[i];
     for (u16 i = 48; i < 64; i++) ePal[i] = eBuf[i] = 0;
     plainFont(); eText(BG_A, "Megadrive Port : MADevil", 3, 8, 26);          // palette 3, en fondu avec le logo
-    lastV = vtimer; seCur = seF = 0; u16 k = 0, out = 0; dbg[7] = 0xA000; joyOld = joy = 0xFFFF;
+    lastV = vtimer; seCur = seF = 0; u16 k = 0, out = 0; dbg[7] = 0xA000; joyOld = joy = 0xFFFF; for (u16 i = 0; i < 64; i++) eBuf[i] = 0;
+    if (!menuSkip) mPlay(mus_logo);
+    DMA_queueDma(DMA_CRAM, eBuf, 0, 64, 2); for (u16 f = SYS_isPAL() ? 310 : 372; f && optMus && !menuSkip; f--) { endFrame(); if (joy & ~joyOld & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) { joyOld = joy; break; } }      // comme l'original : la musique seule jusqu'a sa troisieme mesure
+    for (u16 i = 16; i < 48; i++) eBuf[i] = ePal[i];
     for (u16 f = 0; f < 170 && out < 9 && !menuSkip; f++) {
         for (u16 i = 0; i < 12; i++) if (E[i].f == f) fireAdd(E[i].x, E[i].y, E[i].n, E[i].set);
         for (u16 h = 0; h < 2; h++) {
@@ -51,13 +54,15 @@ static void label(u16 slot, u16 id, u16 st1) {  // st1 : 0 normal, 1 choisi, 2 v
 static void lSpr(u16 slot, s16 x, s16 y) { eSpr(x, y, SZ(4, 2), 0x8000 | TA(3, T_LAB + slot * 12)); eSpr(x + 32, y, SZ(2, 2), 0x8000 | TA(3, T_LAB + slot * 12 + 8)); }
 static void desc(const char* s) { VDP_clearTileMapRect(BG_A, 0, 27, 40, 1); jReset(T_CUR + 8, 0); eText(BG_A, s, 3, 40 - tlen(s), 27); }
 static bool tKey(void) { return menuSkip || (joy & ~joyOld & (BTN_OK | BTN_NO)); }
+static bool tGarde;                            // au retour de la salle de musique : le morceau choisi continue
 static void tStart(bool anim) {                 // le titre glisse depuis la droite sur fond blanc (six images, une toutes les 4 trames), puis le dessin sort du blanc : les noirs d'abord
-    XGM2_stop(); endScreen(FALSE); noSprites(); seCur = seF = 0; joyOld = joy = 0xFFFF; dbg[7] = 0xA010; bool vite = !anim || menuSkip;
+    if (!tGarde) XGM2_stop(); endScreen(FALSE); noSprites(); seCur = seF = 0; joyOld = joy = 0xFFFF; dbg[7] = 0xA010; bool vite = !anim || menuSkip;
+    if (!vite) { for (u16 i = 0; i < 64; i++) ePal[i] = E_WHITE; lastV = vtimer; for (u16 k = 0; k <= 16 && !vite; k++) { eTone(8 - (k >> 1), E_BLACK); for (u16 i = 0; i < 4; i++) { endFrame(); if (tKey()) vite = TRUE; } } }      // du noir au blanc
     if (!vite) {
         VDP_loadTileData(gl_tiles, T_PIC, N_GL, DMA); for (u16 i = 0; i < 64; i++) ePal[i] = E_WHITE; memcpy(ePal, gl_pal, 64); ePal[0] = E_WHITE; lastV = vtimer;
         for (u16 k = 0; k < 7 && !vite; k++) { if (k < 6) tMap(gl_map + k * 360, T_PIC, 2, 11); eTone(k * 4 / 6, E_WHITE); for (u16 i = 0; i < 4; i++) { endFrame(); if (tKey()) vite = TRUE; } }
     }
-    eTone(8, E_WHITE); endFrame(); castFont(); VDP_loadTileData(ti_tiles, T_PIC, N_TITRE, DMA); VDP_loadTileData(cur_tiles, T_CUR, 8, DMA); tMap(ti_map, T_PIC, 0, 28); memcpy(ePal, ti_pal, 128); lastV = vtimer; mPlay(mus_title);
+    eTone(8, E_WHITE); endFrame(); castFont(); VDP_loadTileData(ti_tiles, T_PIC, N_TITRE, DMA); VDP_loadTileData(cur_tiles, T_CUR, 8, DMA); tMap(ti_map, T_PIC, 0, 28); memcpy(ePal, ti_pal, 128); lastV = vtimer; if (!tGarde) mPlay(mus_title); tGarde = FALSE;
     for (u16 k = 0; k < 8 && !vite; k++) { eTone2(7 - k, 8); for (u16 i = 0; i < 2; i++) { endFrame(); if (tKey()) vite = TRUE; } }
     for (u16 k = 0; k < 8 && !vite; k++) { eTone2(0, 7 - k); for (u16 i = 0; i < 8; i++) { endFrame(); if (tKey()) vite = TRUE; } }
     eTone(0, 0); endFrame(); joyOld = joy;
@@ -80,7 +85,7 @@ static void options(void) {
         }
         u16 pr = menu(row, 10, cur, 2304);
         if (pr & BUTTON_DOWN) { cur = cur == 9 ? 0 : cur + 1; redo = TRUE; seForce(SE_SHOT); } if (pr & BUTTON_UP) { cur = cur ? cur - 1 : 9; redo = TRUE; seForce(SE_SHOT); }
-        s16 d = pr & BUTTON_RIGHT ? 1 : pr & BUTTON_LEFT ? -1 : 0; bool ok = pr & BTN_OK;
+        s16 d = pr & BUTTON_RIGHT ? 1 : pr & BUTTON_LEFT ? -1 : 0; bool ok = pr & BTN_OK; if (ok && cur < 8) d = 1;      // OK = droite, comme l'original
         if (d || ok) { redo = TRUE; switch (cur) {
             case 0: optRank = (optRank + d) & 3; break;
             case 1: optLives += d; if (optLives > 6) optLives = 1; if (!optLives) optLives = 6; break;
@@ -96,7 +101,7 @@ static void options(void) {
         if (pr & BTN_NO) return;
     }
 }
-static void musicRoom(void);
+#include "salle.h"
 static bool exOpen(u16 c, u16 s) { return N_STAGES > EXTRA && (((cleared[R_NORMAL][c] | cleared[R_HARD][c] | cleared[R_LUNATIC][c]) >> s) & 1); }      // Extra : jeu fini sans continue avec ce personnage et ce tir, en Normal ou au-dessus
 static bool exAny(void) { return exOpen(0, 0) || exOpen(0, 1) || exOpen(1, 0) || exOpen(1, 1); }
 static bool title(void) {                       // vrai : une partie commence (startStage choisi)
@@ -116,7 +121,7 @@ static bool title(void) {                       // vrai : une partie commence (s
         case 0: startStage = optStage; return TRUE;
         case 1: startStage = EXTRA; return TRUE;
         case 2: startStage = 0; eFade(TRUE, E_BLACK, 1); regist(FALSE, FALSE, FALSE); tStart(TRUE); break;
-        case 3: musicRoom(); tStart(TRUE); break;
+        case 3: musicRoom(); tGarde = TRUE; tStart(FALSE); cur = 0; break;      // sans l'animation, curseur sur le premier choix, comme dans l'original
         case 4: options(); joyOld = joy; break;
         }
         old = 0xFF;
@@ -136,7 +141,7 @@ static void selBack(u16 k, s16 dy) {            // k : 0 personnages, 1 tirs
     memcpy(ePal, sel_pal, 96); ePal[63] = E_WHITE; ePal[49] = ePal[1]; lastV = vtimer;
 }
 static void selShots(void) {
-    for (u16 s = 0; s < 2; s++) if (selOk(chr, s)) { VDP_clearTileMapRect(BG_A, 20, 22 + s * 2, 19, 1); selText(C_S0 + chr * 2 + s, s == shotType, 20, 19, 22 + s * 2); if ((cleared[recRank()][chr] >> s) & 1) eText(BG_A, "\3", s == shotType ? 3 : 0, 20, 22 + s * 2); }      // etoile : rang deja fini avec ce tir
+    for (u16 s = 0; s < 2; s++) { VDP_clearTileMapRect(BG_A, 20, 22 + s * 2, 19, 1); selText(C_S0 + chr * 2 + s, s == shotType, 20, 19, 22 + s * 2); if ((cleared[recRank()][chr] >> s) & 1) eText(BG_A, "\3", s == shotType ? 3 : 0, 20, 22 + s * 2); }      // etoile : rang deja fini avec ce tir
 }
 static bool selectChara(void) {                 // faux : retour au menu
     chr = selOk(REIMU, 0) || selOk(REIMU, 1) ? REIMU : MARISA; eFade(TRUE, E_BLACK, 1);
@@ -162,39 +167,4 @@ static bool selectChara(void) {                 // faux : retour au menu
         if (!retour) break; eFade(TRUE, E_BLACK, 1);
     }
     XGM2_fadeOutAndStop(30); eFade(TRUE, E_BLACK, 2); musicEnd(); joyOld = joy; return TRUE;
-}
-// ------------------------------------------------------------------ salle de musique : liste de sept lignes, commentaire de ZUN, polygones qui tombent en tournant (huit de 64x64 au lieu de seize, plus grands sur PC-98)
-#define T_POLY (T_PIC + N_MUSBG)
-#define T_MJ   (T_POLY + 8 * 64)
-typedef struct { s16 x, y, vx, vy; u8 n, a, da; } Poly;
-static void polyNew(Poly* p, bool haut) { p->x = (random() % 320 - 32) * 16; p->y = haut ? -64 * 16 : ((s16)(random() % 288) - 64) * 16; p->vx = (s16)(random() & 15) - 8; p->vy = 16 + (random() & 31); p->n = random() & 3; p->a = random(); p->da = random() & 1 ? 1 : 7; }
-static void musicRoom(void) {
-    static const u8* const M[22] = {mus_title, mus_stage, mus_stage1b, mus_orange, mus_stage2, mus_kurumi, mus_stage3, mus_elly, mus_stage4, mus_reimu, mus_marisa, mus_stage5, mus_yuuka5, mus_stage6, mus_yuuka6, mus_stage7, mus_mugetsu, mus_gengetsu, mus_end1, mus_end2, mus_staff, mus_name};
-    static Poly po[8]; static u32 b[2][512];
-    eFade(TRUE, E_BLACK, 1); XGM2_stop(); endScreen(FALSE); castFont(); noSprites(); dbg[7] = 0xA300;
-    VDP_loadTileData(mus_tiles, T_PIC, N_MUSBG, DMA); tMap(mus_map, T_PIC, 0, 28); memcpy(ePal, mus_pal, 32); ePal[0] = mus_pal[1];
-    ePal[16 + 15] = mus_cols[2]; ePal[32 + 15] = mus_cols[1]; ePal[48 + 15] = mus_cols[3]; ePal[16 + 1] = ePal[32 + 1] = ePal[48 + 1] = 0; ePal[16 + 2] = mus_cols[0];
-    for (u16 i = 0; i < 8; i++) polyNew(&po[i], FALSE);
-    for (u16 i = 0; i < 8; i++) { const u8* s = mus_poly + (po[i].n * 8 + (po[i].a & 7)) * 512; for (u16 k = 0; k < 512; k++) b[0][k] = jBits(s[k]) & 0x22222222; DMA_doDma(DMA_VRAM, b[0], (T_POLY + i * 64) * 32, 1024, 2); }
-    u16 cur = 0, on = 0, top = 0, k = 0; bool redo = TRUE, noir = TRUE; joyOld = joy = 0xFFFF; mForce(M[0]);
-    while (TRUE) {
-        if (redo) {
-            redo = FALSE; jReset(T_MJ, 0); for (u16 y = 4; y < 28; y++) VDP_clearTileMapRect(BG_A, 0, y, 40, 1);
-            for (u16 r = 0; r < 7; r++) { u16 i = top + r; if (i > 22) break; if (i == on) eText(BG_A, "*", 2, 0, 4 + r); eText(BG_A, i == 22 ? "      Quit" : mus_nom[lang == JP][i], i == cur ? 2 : 1, 1, 4 + r); }
-            const char* const* c = mus_com[lang][on]; u16 n = 0; while (c[n]) n++; for (u16 i = 0, y = n > 15 ? 28 - n - (n < 17) : 12; i < n; i++, y++) { if (i == 1 && n < 17) y++; if (y < 28) eText(BG_A, c[i], 3, lang == JP ? 10 : 1, y); }
-            dbg[6] = on; lastV = vtimer;
-        }
-        for (u16 h = 0; h < 2; h++) {            // deux polygones redessines par image : un angle nouveau toutes les quatre images
-            Poly* p = &po[k]; p->a = (p->a + p->da) & 7; const u8* s = mus_poly + (p->n * 8 + p->a) * 512; u32* d = b[h]; for (u16 i = 0; i < 512; i++) *d++ = jBits(*s++) & 0x22222222;
-            DMA_queueDma(DMA_VRAM, b[h], (T_POLY + k * 64) * 32, 1024, 2); k = (k + 1) & 7;
-        }
-        sp = vdpSpriteCache; spi = 0; for (u16 i = 0; i < 8; i++) { Poly* p = &po[i]; p->x += p->vx; p->y += p->vy; if (p->y >= 224 * 16) polyNew(p, TRUE); for (u16 q = 0; q < 4; q++) eSpr((p->x >> 4) + (q >> 1) * 32, (p->y >> 4) + (q & 1) * 32, SZ(4, 4), TA(1, T_POLY + i * 64 + ((q & 1) * 2 + (q >> 1)) * 16)); }
-        tSprites(); if (noir) { noir = FALSE; eFade(FALSE, E_BLACK, 1); }
-        endFrame(); u16 pr = joy & ~joyOld, o = cur;
-        if (pr & BUTTON_DOWN) cur = cur == 22 ? 0 : cur + 1; if (pr & BUTTON_UP) cur = cur ? cur - 1 : 22;
-        if (o != cur) { if (cur < top) top = cur; if (cur > top + 6) top = cur - 6; redo = TRUE; }
-        if (pr & BTN_OK) { if (cur == 22) break; on = cur; redo = TRUE; mForce(M[on]); }
-        if (pr & BTN_NO) break;
-    }
-    XGM2_stop(); eFade(TRUE, E_BLACK, 1);
 }

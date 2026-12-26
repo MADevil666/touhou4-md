@@ -6,13 +6,13 @@ static u16 ovTile(u16 k) {
     if (k < 31) return 1601 + k; k -= 31; if (k < 12) return 1652 + k; k -= 12; if (k < 16) return 1424 + k; k -= 16;
     if (k < 56) return 1664 + (k >> 1) * 4 + (k & 1) * 3; return 1776 + k - 56;
 }
-static u16 fontT[FONT_LEN], ovN, ovFade, ovNote, ovSpark[6], ovY[64];       // fontT : case prete a poser dans le plan A, 0 = vide ; ovY : lettres jaunes de "STAGE n"
+static u16 fontT[FONT_LEN], ovN, ovFade, ovNote, ovJ, ovLine, ovSpark[6], ovY[64];       // fontT : case prete a poser dans le plan A, 0 = vide ; ovY : lettres jaunes de "STAGE n"
 static void glyphShade(const u32* s, u32* d, u32 col) {          // pixels pleins en col, ombre portee d'un pixel en couleur 1 (noir)
     u32 up = 0; for (u16 y = 0; y < 8; y++) { u32 m = s[y]; m |= m >> 1; m |= m >> 2; m &= 0x11111111; u32 sh = ((m >> 4) | up | (up >> 4)) & ~m; d[y] = m * col | sh; up = m; }
 }
 static bool dans(const char* s, char c) { while (*s) if (*s++ == c) return TRUE; return FALSE; }
 static u16 ovAdd(const u32* t) { u16 k = ovTile(ovN++); VDP_loadTileData(t, k, 1, CPU); return 0x8000 | k; }
-static const char* ovStage(void) { static char num[8] = "STAGE 1"; num[6] = '1' + stageN; return stageN == 5 ? "FINAL STAGE" : stageN == EXTRA ? "EXTRA STAGE" : num; }
+static const char* ovStage(void) { static char num[8] = "STAGE 1"; num[6] = '1' + stageN; return demoN ? "DEMO PLAY" : stageN == 5 ? "FINAL STAGE" : stageN == EXTRA ? "EXTRA STAGE" : num; }
 static void ovLoad(void) {                      // acces direct : apres hard()
     TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; u32 t[8]; ovN = 0; const Accent* a = lang_acc[lang];
     memset(fontT, 0, sizeof fontT); memset(ovY, 0, sizeof ovY);
@@ -20,9 +20,11 @@ static void ovLoad(void) {                      // acces direct : apres hard()
         if (dans("#$%&*;<@[\\]^_`{|}", c + 32)) { const Accent* q = a; if (!q) continue; while (q->c && q->c != c) q++; if (!q->c) continue; }      // signes inutilises, sauf s'ils portent une lettre accentuee
         glyphShade(p + c * 8, t, 15); fontT[c] = ovAdd(t);
     }
-    for (const char* s = ovStage(); *s; s++) if (*s != ' ' && !ovY[*s - 32]) { glyphShade(p + (*s - 32) * 8, t, 9); ovY[*s - 32] = ovAdd(t); }
+    for (u16 k = 0; k < (demoN ? 1 : lang == JP ? 1 : 4); k++) for (const char* s = k ? tx(P_PAUSE + k - 1) : ovStage(); *s; s++) if (*s != ' ' && !ovY[*s - 32]) { glyphShade(p + (*s - 32) * 8, t, 9); ovY[*s - 32] = ovAdd(t); }
     MEM_free(ts); glyphShade(ov_note, t, 9); ovNote = ovAdd(t); for (u16 i = 0; i < 6; i++) ovSpark[i] = 0x8000 | ovTile(ovN++);
-    ovFade = 0x8000 | ovTile(ovN++); jReset(ovN, 2);
+    ovFade = 0x8000 | ovTile(ovN++); memset(t, 0, sizeof t); t[0] = 0xFFFFFFFF; t[1] = 0x11111111; ovLine = ovAdd(t);
+    if (lang == JP && !demoN) { ovJ = ovN; for (u16 i = 0; i < 12; i++) { u32 g[8]; const u8* q = jp8[J_CODE(tx(P_PAUSE + (i % 6 >> 1)) + (i & 1) * 2)]; for (u16 y = 0; y < 8; y++) g[y] = jBits(q[y]); glyphShade(g, t, i < 6 ? 9 : 15); ovAdd(t); } }      // menu de pause : jaune puis blanc
+    jReset(ovN, 2); dbg[8] = ovN;
 }
 static void ovPlain(bool on) {                  // dialogues : les memes lettres sur fond noir, puis de nouveau ombrees sans fond ; acces direct
     TileSet* ts = fontGet(); const u32* p = (const u32*)ts->tiles; u32 t[8];
@@ -40,7 +42,7 @@ static void NO_INLINE text(const char* s, s16 x, u16 y) {  // les espaces ne tou
 }
 static void textY(const char* s, u16 y) { u16* m = MAPROW0 + (y + 1) * 32 + ((28 - strlen(s)) >> 1); for (; *s; s++, m++) if (*s != ' ') *m = ovY[*s - 32]; }
 // ------------------------------------------------------------------ fondu : la meme case dans tout le plan A, un motif toutes les 8 images
-enum { OV_NONE, OV_IN, OV_TITLE, OV_BOSS, OV_OUT, OV_BLACK };
+enum { OV_NONE, OV_IN, OV_TITLE, OV_BOSS, OV_OUT, OV_BLACK, OV_DEMO };
 static u8 ovMode; static u16 ovF; static const char* ovBoss;      // titre du second boss (Extra)
 static void ovFill(void) { u32 v = ((u32)ovFade << 16) | ovFade; u32* m = (u32*)(MAPROW0 + 32); for (u16 y = 0; y < 28; y++, m += 2) { *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; *m++ = v; } }
 static void ovPut(const u32* t, u16 tile, u16 n) { DMA_queueDma(DMA_VRAM, (void*)t, (tile & 0x7FF) * 32, n * 16, 2); }
@@ -80,12 +82,13 @@ static void ovTitles(bool boss) {
 }
 static void overlay(void) {                     // une fois par image, apres les boulettes
     switch (ovMode) {
-    case OV_IN:   if (ovF >= 72) { ovMode = OV_TITLE; ovF = 0; ovTitles(FALSE); return; }
+    case OV_IN:   if (ovF >= 72) { ovF = 0; if (demoN) { ovMode = OV_DEMO; return; } ovMode = OV_TITLE; ovTitles(FALSE); return; }
                   if (ovF < 16 ? !ovF : !(ovF & 7)) ovPut(ov_fade[ovF < 16 ? 7 : 8 - (ovF >> 3)], ovFade, 1); ovFill(); ovF++; break;
     case OV_TITLE: ovTitles(FALSE); break;
     case OV_BOSS: ovTitles(TRUE); break;
     case OV_OUT:  ovF++; if (ovF >= 72) ovMode = OV_BLACK; if (ovF >= 8) { if (!(ovF & 7)) ovPut(ov_fade[min(7, (ovF >> 3) - 1)], ovFade, 1); ovFill(); } break;
     case OV_BLACK: ovFill(); break;
+    case OV_DEMO: if (++ovF & 48) textY(ovStage(), 13); break;      // jaune, clignotant, pendant toute la demo
     }
 }
 // ------------------------------------------------------------------ bonus : tout est assombri a 60 %, sauf le texte (PaletteTone 60)

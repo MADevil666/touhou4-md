@@ -22,7 +22,9 @@ static void stageBonus(u16 n, u16 pts, u16 grz, bool beaten) {        // valeurs
         if (contN) { p = p * (10 - 2 * contN) / 10; bLine(17, B_C1 + contN - 1, 0, 0); }
         if (n != EXTRA) { p = p * RK(5, 10, 12, 14) / 10; bLine(18, B_Q0 + rank, 0, 0); }
     }
-    bLine(20, B_TOT, p * 10, 1); bLine(22, B_BOMB, 0, 2); score += p * 10;
+    bLine(20, B_TOT, p * 10, 1); score += p * 10;
+    if (all) { extN = 5; return; }                // fin de partie : ni bombe, ni vie en plus
+    bLine(22, B_BOMB, 0, 2);
     if (q >= 1200000) perf(4); else if (q >= 800000) perf(2); else if (q >= 500000) perf(1); else if (q <= 100000) perf(-2); else if (q <= 200000) perf(-1);
     if (bombs < 99) bombs++;
     if (res.miss <= n) perf(2);

@@ -29,18 +29,18 @@ static void mid2Shoot(u16 f) {
 static void mid2Update(void) {
     u16 f = ++bo.f; bo.x += bo.vx; bo.y += bo.vy;
     if (bossPhase == 1) { hurtBoss(&bo, FALSE); if (f >= 96) { bossPhase = 2; bo.f = 0; bo.vy = 0; bo.mode = 0; mPos = 1; mN = 0; } return; }
-    if (bossPhase == 3) { bo.hurt = 0; if (bo.y <= 0) { bo.kind = B_NONE; return; } if (!(stageT & 15)) sparkRing(bo.x, bo.y, 2); return; }
+    if (bossPhase == 3) { bo.hurt = 0; if (bo.y <= 0) { bo.kind = B_NONE; return; } if (!(stageT & 15)) sparkRing(bo.x, bo.y, 8); return; }
     bool fin = FALSE;
     if (bo.mode < 4) mid2Shoot(f);
     else {                                      // entre deux tirs : change de place, puis trois anneaux
         if (f == 1) { u8 d; if (mPos == 1) { d = random() & 1 ? 0 : 2; mPos = d; } else { d = 2 - mPos; mPos = 1; } bo.vx = d ? SP(3) : SP(-3); bo.pat = d ? 6 : 4; }
-        if (f == 48 || f == 50 || f == 52) gatherAdd(bo.x, bo.y, SP(96), 8, 2, 7, NULL);
+        if (f == 48 || f == 50 || f == 52) gatherAdd(bo.x, bo.y, SP(96), 8, 2, f == 48 ? 15 : 7, NULL);
         if (f == 48) bo.vx = 0;
         if (f == 52) { bo.f = 0; if (mPos == 1) bo.pat = 0; bo.mode = ++mN & 3; fin = mN > 16; }
     }
     hurtBoss(&bo, TRUE);
-    if (bo.hp <= 0) { fin = TRUE; zap(FALSE); bonusUnits(18 - mN, 1280, bo.x, bo.y); drop(bo.x, bo.y, I_BOMB); shake = 12; }
-    if (fin) { bossPhase = 3; bo.pat = 0; bo.f = 0; bo.vx = 0; bo.vy = SP(-1); bo.hp = 0; sparkRing(bo.x, bo.y, 2); se(SE_BIG); }
+    if (bo.hp <= 0) { fin = TRUE; zap(); bonusUnits(18 - mN, 1280, bo.x, bo.y); drop(bo.x, bo.y, I_BOMB); shake = 12; }
+    if (fin) { bossPhase = 3; bo.pat = 0; bo.f = 0; bo.vx = 0; bo.vy = SP(-1); bo.hp = 0; sparkRing(bo.x, bo.y, 8); se(SE_BIG); }
 }
 // ------------------------------------------------------------------ rayons : partent d'une main, laissent trois anneaux ou ils touchent le bord, puis se retirent
 #define NRAY 6
@@ -111,7 +111,7 @@ static void kurumiUpdate(void) {
     switch (bossPhase) {
     case 0:
         if (f == 1) pal0 = PC(96, 0, 0);
-        if (f == 128) se(SE_CHARGE); if (f >= 288 && !(f & 7)) gatherAdd(bo.x, bo.y, SP(320), 32, -3, f >= 296 ? 9 : 7, NULL);
+        if (f == 128) se(SE_CHARGE); if (f >= 288 && !(f & 7)) gatherAdd(bo.x, bo.y, SP(320), 32, -3, f >= 296 ? 9 : 15, NULL);
         if (f >= 320) { bossPhase = 1; bo.f = 0; se(SE_BOMB); wipeInit(); }
         hurtBoss(&bo, FALSE); return;
     case 1:
@@ -119,24 +119,26 @@ static void kurumiUpdate(void) {
         hurtBoss(&bo, FALSE); return;
     case 2:
         if (!bo.mode) to = kStay(4, -3, f); else kHands(f, min(bo.mode, 3), bo.mode >= 3 ? 8 : 16, FALSE);
-        hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(2050); }
+        hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10, ET_NW_SE); nextPhase(2050); }
         return;
     case 3:
         raysUpdate(); if (!bo.mode) { if (f >= 128) { bo.f = 0; bo.mode = 1; } } else kTurns();
-        to = f > 2000; hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(550); }
+        to = f > 2000; hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10, ET_SW_NE); nextPhase(550); }
         return;
     case 4:
         if (!bo.mode) to = kStay(3, 3, f); else kHands(f, bo.mode, bo.mode == 3 ? 6 : 12, TRUE);
-        hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10); nextPhase(0); }
+        hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 10, ET_HORIZ); nextPhase(0); }
         return;
     case 5:
         raysUpdate(); if (!bo.mode) { if (f > 64) { bo.f = 0; bo.mode = 1; bo.pat = 12; } oCenter(); } else kCross(f);
-        hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 700) { boom(PX(bo.x), PX(bo.y) - 18); boom(PX(bo.x), PX(bo.y) + 18); sparkRing(bo.x, bo.y, 2); bossEnd(); beaten = f < 600; }
+        hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 700) { sparkRing(bo.x, bo.y, 8); bossEnd(ET_VERT); beaten = f < 600; }
         return;
     default: if (bo.f < 32) { raysUpdate(); oCenter(); } else memset(rays, 0, sizeof rays); bossDying();
     }
 }
-static void kurumiRing(void) {                  // avant le combat : trois cercles rouges se referment sur elle
+static void kurumiRing(void) {      // aussi Orange, blanc et bleu pale
+    if (bo.kind == B_ORANGE && !bossPhase && bo.f >= 192) { entreeCercles(bo.x + SP(8), bo.y - SP(16), 352 - bo.f, 15, 9); return; }
+    // avant le combat : trois cercles rouges se referment sur elle
     if (bo.kind != B_KURUMI || bossPhase || bo.f <= 128) return;
-    const s16 r = mulu(320 - bo.f, 298) >> 8; for (u16 i = 0; i < 3; i++) ringDots(PX(bo.x), PX(bo.y), r + i * 4, 48, 0, 0x8000 | TA(1, T_CDOT));
+    entreeCercles(bo.x, bo.y, 320 - bo.f, 7, 6);
 }

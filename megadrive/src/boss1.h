@@ -12,9 +12,9 @@ static void mid1Update(void) {
     if (bo.dying) { if (f >= 128) bo.kind = B_NONE; return; }      // huit images de la grande explosion, seize trames chacune
     switch (bossPhase) {
     case 0: bo.y -= SP(1); patch(PX(bo.y) - 8, st0->patch); patch(PX(bo.y), st0->patch + 2);
-        if (f >= 288) { bossPhase = 1; bo.f = 0; patch(PX(bo.y) - 8, st0->patch + 4); patch(PX(bo.y), st0->patch + 6); bo.y -= SP(4); bo.pat = 0; sparkRing(bo.x, bo.y, 0); se(SE_PULSE); }
+        if (f >= 288) { bossPhase = 1; bo.f = 0; patch(PX(bo.y) - 8, st0->patch + 4); patch(PX(bo.y), st0->patch + 6); bo.y -= SP(4); bo.pat = 0; sparkRing(bo.x, bo.y, 3); se(SE_PULSE); }
         return;
-    case 1: bo.y += 2; if (bo.pat < 3) { if (!(f & 7)) bo.pat++; } else if (f >= 96) { bossPhase = 2; bo.f = 0; bo.pat = 4; bo.y -= SP(16); sparkRing(bo.x, bo.y, 0); se(SE_PULSE); }
+    case 1: bo.y += 2; if (bo.pat < 3) { if (!(f & 7)) bo.pat++; } else if (f >= 96) { bossPhase = 2; bo.f = 0; bo.pat = 4; bo.y -= SP(16); sparkRing(bo.x, bo.y, 3); se(SE_PULSE); }
         mid1Hit(9, 7, FALSE); return;
     case 2: bo.y += 2; if (bo.pat < 7) { if (!(f & 7)) bo.pat++; } else { bossPhase = 3; bo.f = 0; }
         mid1Hit(14, 9, FALSE); return;
@@ -36,7 +36,7 @@ static u8 oA, oV; static s8 oD;
 static void orangeStart(void) { memset(&bo, 0, sizeof bo); bo.kind = B_ORANGE; bo.x = SP(192); bo.y = SP(40); bo.hp = bo.hpMax = 3050; bo.hpEnd = 1950; bossPhase = 0; }
 static void oFire(u8 spawn, u8 g, u8 a, u8 v, u8 pat, u8 n, u8 d) { tp = (Tmpl){spawn, g, a, v, pat, n, d, 0, 0}; }
 static bool oPrep(u16 f) {                      // avant chaque motif : trois anneaux, glisse vers un point au hasard, cercle blanc ; vrai a partir de l'image 86
-    if (f == 70 || f == 72 || f == 74) gatherAdd(bo.x, bo.y, SP(96), 8, 2, 7, NULL);
+    if (f == 70 || f == 72 || f == 74) gatherAdd(bo.x, bo.y, SP(96), 8, 2, f == 70 ? 7 : 6, NULL);
     if (f < 16) return FALSE;
     if (f == 16) { bo.vx = ((s16)(random() % SP(320)) + SP(32) - bo.x) / 64; bo.vy = ((s16)(random() % SP(96)) + SP(64) - bo.y) / 64; }
     if (f < 70) { bo.x += bo.vx; bo.y += bo.vy; } else if (f == 70) circAdd(bo.x, bo.y, FALSE, 3);
@@ -86,7 +86,7 @@ static void orangeUpdate(void) {
     case 0:
         if (f == 1) { pal0 = PC(0, 0, 96); bgAlt(); }       // apres le dialogue
         if (f == 192) { bo.pat = 2; se(SE_CHARGE); }
-        if (f > 320 && !(f & 7)) gatherAdd(bo.x, bo.y, SP(320), 32, 3, 7, NULL);
+        if (f > 320 && !(f & 7)) gatherAdd(bo.x + SP(8), bo.y - SP(40), SP(320), 32, 3, f < 336 ? 7 : 6, NULL);
         if (f >= 352) { bossPhase = 1; bo.f = 0; se(SE_BOMB); wipeInit(); }
         hurtBoss(&bo, FALSE); break;
     case 1:
@@ -96,16 +96,16 @@ static void orangeUpdate(void) {
     case 2: {
         bool to = FALSE;
         if (!bo.mode) { bo.f = 0; do bo.mode = 1 + (random() & 3); while (bo.mode == bo.prev); bo.prev = bo.mode; to = ++bo.seen >= 16; } else oPattern(f);
-        hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 5); nextPhase(450); bo.pat = 4; pal0 = PC(112, 0, 112); }
+        hurtBoss(&bo, TRUE); if (to || bo.hp <= bo.hpEnd) { phaseWon(to, 5, ET_NW_SE); nextPhase(450); bo.pat = 4; pal0 = PC(112, 0, 112); }
         break; }
     case 3:
         if (!bo.mode) { if (f > 128) { bo.f = 0; bo.mode = 1; } } else oWave(f);
-        hurtBoss(&bo, TRUE); if (f > 1500 || bo.hp <= bo.hpEnd) { phaseWon(f > 1500, 5); nextPhase(0); bo.pat = 8; pal0 = PC(144, 0, 32); }
+        hurtBoss(&bo, TRUE); if (f > 1500 || bo.hp <= bo.hpEnd) { phaseWon(f > 1500, 5, ET_NW_SE); nextPhase(0); bo.pat = 8; pal0 = PC(144, 0, 32); }
         break;
     case 4: {
         const s16 x = bo.x + SP(8), y = bo.y - SP(16);
         if (!bo.mode) { if (f == 96) gatherAdd(x, y, SP(96), 8, 2, 9, NULL); if (f == 112) circAdd(x, y, FALSE, 3); if (f > 128) { bo.f = 0; bo.mode = 1; } oCenter(); } else oSpiral(f, x, y);
-        hurtBoss(&bo, TRUE); if (f > 600 || bo.hp <= 0) { boom(PX(bo.x) - 16, PX(bo.y)); boom(PX(bo.x) + 16, PX(bo.y)); sparkRing(bo.x, bo.y, 2); bossEnd(); }
+        hurtBoss(&bo, TRUE); if (f > 600 || bo.hp <= 0) { sparkRing(bo.x, bo.y, 8); bossEnd(ET_HORIZ); }
         break; }
     default: if (bo.f < 32) oCenter(); bossDying();
     }

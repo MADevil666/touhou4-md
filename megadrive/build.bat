@@ -7,6 +7,7 @@ set GDK=%GDK:\=/%
 if not "%1"=="data" goto build
 python gen\th04.py || exit /b 1
 python gen\menu_titre.py || exit /b 1
+python gen\oeil.py || exit /b 1
 python gen\menu_records.py || exit /b 1
 python gen\menu_fins.py || exit /b 1
 python gen\textes.py || exit /b 1

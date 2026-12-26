@@ -220,13 +220,13 @@ static void y6P12(void) {                       // tout a la fin : anneaux crois
     sp = sp == BST_16 ? BST_PELLET : BST_16; yA2 = 0x82 - yA2; oFire(sp, G_RING, yA2, v + 32, 60, 8, 0); tuneT(&tp); add(&tp, bo.x, bo.y, FIXV); yA2 = 0x80 - yA2; tp.angle = yA2; add(&tp, bo.x, bo.y, FIXV);
     if (!v) { yA2 += 8; da = -da; gatherAdd(bo.x, bo.y, SP(320), 8, da, 9, NULL); }
 }
-static void y6Next(s16 end) { clearBullets(); se(SE_BLAST); bossPhase++; bo.f = bo.seen = bo.mode = 0; bo.hp = bo.hpEnd; bo.hpEnd = end; y6An = 0; bo.pat = 0; y6F = Y_OPEN; }
+static void y6Next(s16 end) { clearBullets(); bossPhase++; bo.f = bo.seen = bo.mode = 0; bo.hp = bo.hpEnd; bo.hpEnd = end; y6An = 0; bo.pat = 0; y6F = Y_OPEN; }
 static bool y6Hit(void) {                       // touche, sauf disparue ; le double partage ses points de vie ; vrai : seuil atteint
     if (bo.pat == YNONE) { bo.hurt = 0; return FALSE; }
     hurtBoss(&bo, TRUE); if (y6Cl == 2) { const u16 d = hitShots(PX(cX), PX(cY), hitRx, hitRy) + bombHits() + beamHit(PX(cX), PX(cY), hitRx, hitRy); if (d) { PTS(d); bo.hurt = 1; bo.hp -= d; se(SE_HIT); } }
     return bo.hp <= bo.hpEnd;
 }
-static bool y6Dead(bool to, s16 end) { if (!y6Hit() && !to) return FALSE; phaseWon(bo.hp > bo.hpEnd, 20); y6Next(end); return TRUE; }
+static bool y6Dead(bool to, s16 end) { if (!y6Hit() && !to) return FALSE; phaseWon(bo.hp > bo.hpEnd, 20, end ? ET_CIRCLE : ET_HORIZ); y6Next(end); return TRUE; }
 static void yuuka6Update(void) {
     u16 f = ++bo.f; if (bo.dying) { las[0].on = las[1].on = 0; sc.on = 0; } else { lasUpdate(); scUpdate(); } ccUpdate();
     switch (bo.dying ? 99 : bossPhase) {
@@ -247,7 +247,7 @@ static void yuuka6Update(void) {
         if (bo.mode == 255) { bo.hurt = 0; return; }
         if (y6Dead(to, 5400)) y6Au = 1; return; }
     case 5: case 9: bo.hurt = 0; if (yVan()) { bossPhase++; bo.f = 0; } return;
-    case 6: case 10: bo.pat = YNONE; y6P5(f); if (f >= 320 && !(yA & 127)) { bo.y = SP(80); phaseWon(TRUE, 0); clearBullets(); bossPhase++; bo.f = 0; y6An = 0; y6F = Y_VAN; } return;
+    case 6: case 10: bo.pat = YNONE; y6P5(f); if (f >= 320 && !(yA & 127)) { bo.y = SP(80); phaseWon(TRUE, 0, ET_SW_NE); clearBullets(); bossPhase++; bo.f = 0; y6An = 0; y6F = Y_VAN; } return;
     case 7: case 11: y6Hit(); if (y6Centre()) { bossPhase++; bo.f = bo.seen = 0; bo.mode = 255; y6An = 0; y6F = Y_CLOSED; y6Cl = 1; y6Last = 255; } return;
     case 8: case 12: {
         bool to = FALSE;
@@ -259,7 +259,7 @@ static void yuuka6Update(void) {
         if (bo.mode == 0) y6P9(f); else if (bo.mode < 3) y6P10(f, bo.mode == 2); else { bo.f = 0; bo.mode = ++bo.seen % 3; }
         if (y6Dead(bo.seen >= 18, 0)) bo.pat = YP(146); return;
     case 15: hurtBoss(&bo, TRUE); if (f >= 128) { bossPhase = 16; yA2 = 0; } return;
-    case 16: y6P12(); hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 2500) { bossEnd(); bo.pat = YP(146); } return;
+    case 16: y6P12(); hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 2500) { bossEnd(ET_NW_SE); bo.pat = YP(146); } return;
     default:
         if (f == 32) chkOn = 0; bossDying();
         if (f == 32) { for (u16 r = 0; r < 32; r++) for (u16 i = 0; i < 32; i++) wipeMap[r][i] = 1; DMA_queueDma(DMA_VRAM, wipeMap, VR_B, 1024, 2); }      // comme l'original : fond noir, il ne reste que les formes
@@ -269,13 +269,13 @@ static void y6Init(void) { sc.on = 0; memset(cc, 0, sizeof cc); shSt = 255; chkO
 static void y6Avant(void) { if (bo.kind != B_YUUKA6 || (pic && pic < P_END)) return; for (u16 i = 0; i < 2; i++) if (las[i].on) { const u8 k = lasSize(i); if (!i || k == lasK) { lasTiles(k); lasCells(i, k, FALSE); } } }
 static void y6Plane(void) {
     if (bo.kind == B_YUUKA6 && !bossPhase) return;
-    if (sc.on) { const s16 r = sc.r * 7 / 12; disc(sc.x, sc.y, r, 2); if (sc.on == 2) ringDots(sc.x, sc.y, (sc.r + sc.ring) * 7 / 12, 64, 0, TA(sc.col == 15 ? 3 : 2, T_CDOT) | 0x8000); }
+    if (sc.on) { const s16 r = sc.r * 7 / 12; disc(sc.x, sc.y, r, 2); if (sc.on == 2) ringDots(sc.x, sc.y, (sc.r + sc.ring) * 7 / 12, 64, 0, dotAt(sc.col)); }
     if (shSt == 255 || bossPhase < 2) return;
     if (chkOn) chkScroll(); shUpdate(); if (!pic || pic >= P_END) shDraw();
 }
 static void y6Draw(void) {
     bigOff = bo.pat == YNONE && !(bo.dying && bo.f >= 32);
-    if (y6Au && !bo.dying) { static const u8 K[4] = {0, 9, 18, 9}; spr(PX(bo.x) - 12, PX(bo.y) - 12, SZ(3, 3), TA(3, T_YX + K[(stageT & 15) >> 2])); }
-    if (y6Cl == 2 && !bigOff && !(bo.hurt && (frame & 1))) for (u16 i = 0; i < 4; i++) spr(PX(cX) - 32 + (i & 1) * 32, PX(cY) - 32 + (i >> 1) * 32, SZ(4, 4), TA(3, T_DYN + 12 + i * 16));
-    for (u16 i = 0; i < NCC; i++) if (cc[i].on) { const s16 x = PX(cc[i].x) - 12, y = PX(cc[i].y) - 12; if (cc[i].on == 2) spr(x, y, SZ(3, 3), TA(2, T_ENEMY + (cc[i].age >> 2) * 9)); else if (!cc[i].hurt || (frame & 1)) spr(x, y, SZ(3, 3), TA(3, T_YX + 27 + ((cc[i].age >> 1) & 3) * 9)); }
+    if (y6Au && !bo.dying) { static const u8 K[4] = {0, 9, 18, 9}; spr(PX(bo.x) - 12, PX(bo.y) - 12, SZ(3, 3), TA(2, T_YX + K[(stageT & 15) >> 2])); }
+    if (y6Cl == 2 && !bigOff) { static u8 n; const u16 t = TA(2, T_DYN + 12) | SILH(bo.hurt && (++n & 1)); for (u16 i = 0; i < 4; i++) spr(PX(cX) - 32 + (i & 1) * 32, PX(cY) - 32 + (i >> 1) * 32, SZ(4, 4), t + i * 16); }
+    for (u16 i = 0; i < NCC; i++) if (cc[i].on) { const s16 x = PX(cc[i].x) - 12, y = PX(cc[i].y) - 12; if (cc[i].on == 2) spr(x, y, SZ(3, 3), TA(2, T_ENEMY + (cc[i].age >> 2) * 9)); else spr(x, y, SZ(3, 3), TA(2, T_YX + 27 + ((cc[i].age >> 1) & 3) * 9) | SILH(cc[i].hurt)); }
 }

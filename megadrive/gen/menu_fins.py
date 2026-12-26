@@ -47,9 +47,6 @@ def script(f,jp):
         endseg()
         for co,s,b in paras: ops.append(['PARA',{15:0,11:1,14:2}[co],int(new),s,b]); new=False
         paras=[]
-    def cle():
-        nonlocal new
-        if not new: ops.append(['KEY',0,0]); new=True
     while i<len(t):
         ch=t[i]; i+=1
         if ch!='\\': seg+=ch; continue
@@ -57,16 +54,17 @@ def script(f,jp):
         if o=='n': endseg()
         elif o=='s':
             flush()
-            if t[i]=='-': i+=1; new=True
-            else: arg(0); cle()
-        elif o=='k': flush(); arg(0); cle()
+            if t[i]=='-': i+=1; ops.append(['PAGE',0,0])
+            else: ops.append(['KEY',0,arg(0)])                         # duree en images, 0 = sans limite ; puis la boite se vide
+            new=True
+        elif o=='k': flush(); ops.append(['KEY',1,arg(0)])             # attente seule
         elif o=='c': endseg(); col=arg(15)
         elif o=='g': assert t[i]=='a'; i+=1; n=arg(0); seg=seg.rstrip(' ')+(GJ if jp else GL)[n]
         elif o in 'tb': arg(100)
         elif o=='v': flush(); ops.append(['SPEED',0,arg(2)])
         elif o=='m': flush(); m=re.match(r',(\w+)',t[i:]); i+=m.end(); ops.append(['MUSIC',MUS[m[1]],0])
         elif o=='p':
-            if t[i]=='=': i+=1; flush(); ops.append(['CLEAR',0,0]); ops.append(['PIC',picture(pic,None),0]); new=True
+            if t[i]=='=': i+=1; flush(); ops.append(['CLEAR',0,0]); ops.append(['PIC',picture(pic,None),0] if pic=='ed00' else ['BACK',DECOR.index(pic),0]); new=True
             elif t[i] in '-p': i+=1
             else: m=re.match(r',(\w+)\.pi',t[i:]); i+=m.end(); pic=m[1]
         elif o=='=':
@@ -81,15 +79,16 @@ def script(f,jp):
         elif o=='$': break
         else: raise ValueError('commande \\'+o+repr(t[i-20:i+20]))
     flush(); ops.append(['END',0,0]); return ops
+DECOR=['ed01','ed13']                                          # fonds d'ecran : seule la bande sous l'image se voit ici
 F=['_ED%d%d%d.TXT'%(c,s,e) for e in(0,1) for c in(0,1) for s in(0,1)]        # 4 bonnes puis 4 mauvaises ; personnage * 2 + tir
 S=[script(f,0) for f in F]; SJ=[script(f,1) for f in F]
 # ---------- sequences : les images enchainees par un fondu partagent trois palettes
 noms={n:k for k,n in pid.items()}; SEQ={}; vari={}
 def seq(name,q,c):
-    if q is None: return 0
-    if c>=4: return 4 if c<6 else 5
-    if c>=2: return 6
-    return 1 if name=='ed06' or name=='ed07' and q<3 else 3 if name=='ed12' and q>1 else 2
+    if q is None: return 0                                     # image 0 : ecran blanc, jamais affichee (menu_fins.h)
+    if c>=4: return 3 if c<6 else 4
+    if c>=2: return 5
+    return 0 if name=='ed06' or name=='ed07' and q<3 else 2 if name=='ed12' and q>1 else 1
 def variante(n,t):
     if (n,t) not in vari:
         if n in SEQ: pics.append(pics[n]); noms[len(pics)-1]=noms[n]; vari[n,t]=len(pics)-1
@@ -115,11 +114,12 @@ for n in range(nen):
 print(nen,'images,',len(pics)-nen,'japonaises en plus')
 cut=lambda q:q.reshape(H,8,W,8,-1).transpose(0,2,1,3,4).reshape(H*W,8,8,-1); seen={}; L=[]; key=lambda n:(pics[n][0].tobytes(),str(pics[n][1]),SEQ[n])
 for n,(x,p) in enumerate(pics):
-    if key(n) not in seen: seen[key(n)]=len(L); L.append((x,p,SEQ[n]))
+    if n and key(n) not in seen: seen[key(n)]=len(L); L.append((x,p,SEQ[n]))
 with tempfile.TemporaryDirectory() as d:
     a,b=os.path.join(d,'e.pkl'),os.path.join(d,'s.pkl'); pickle.dump(L,open(a,'wb')); subprocess.run([sys.executable,os.path.join(ROOT,'gen','degrades.py'),a,b],check=True)
     with open(b,'rb') as f: PE,R=pickle.load(f)
-pals=[PAL(q) for q in PE]; SETS=len(pals)//3; maps=[]; cell=[]; attr=[]; assert SETS==7 and all(p[2]==0xEEE for p in pals)
+pals=[PAL(q) for q in PE]; SETS=len(pals)//3; maps=[]; cell=[]; attr=[]; assert SETS==6 and all(p[2]==0xEEE for p in pals)
+assert noms[0][0]=='white'; R.append((np.zeros((W*H,8,8),int),np.zeros(W*H,int))); seen[key(0)]=len(R)-1
 for n in range(len(pics)): ix,a=R[seen[key(n)]]; attr.append(SEQ[n]*3); cell+=a.tolist(); maps+=[tile(t) for t in ix]
 print(len(tiles),'tuiles',len(tiles)*32//1024,'Ko'); assert len(tiles)<1<<16
 if S_:
@@ -129,6 +129,11 @@ if S_:
 G=['.....X..,....XX..,...XX..X,..XX..XX,......X.,...XXX..,..XX....,........','.XX.XX..,XXXXXXX.,XXXXXXX.,XXXXXXX.,.XXXXX..,..XXX...,...X....,........','...X....,..XXX...,XXXXXXX.,.XXXXX..,.XXXXX..,XX...XX.,........,........','...X.X..,...X.X..,.XXX.XXX,........,.XXX.XXX,...X.X..,...X.X..,........','........,XXXXXXX.,.XXXXX..,..XXX...,...X....,........,........,........',
  '...XXXX.,...X..X.,...X..X.,...X..X.,.XXX.XX.,XXXXXXX.,.XX..X..,........','..XXX...,.XXXXX..,.X.X.X..,.XXXXX..,.XX.XX..,.XXXXX..,.X.X.XX.,........','..X.....,..X...X.,.XX...X.,.XXX.XX.,XXXX.XXX,XXXX.XXX,.XX..XX.,........']
 glyph=[np.array([[15 if q=='X' else 1 for q in r] for r in g.split(',')]) for g in G]
+# ---------- fonds : les 48 lignes du bas, derriere le texte ; le logo, illisible a cette echelle sous les lignes de 38 lettres, est recouvert par le decor voisin
+bande=[]; bpal=[]
+for f in DECOR:
+    x,_,_=ecran(f.upper()+'.PI'); x=x[176:].copy(); x[12:,208:320]=x[12:,96:208]; qi,_,qp=quant(x,1,fixed=[(0,0,0)],n=12); bande+=[qi[y:y+8,c:c+8] for y in range(0,48,8) for c in range(0,320,8)]; bpal+=PAL(qp[0])[1:13]
+assert len(bande)==480 and len(bpal)==24
 # ---------- felicitations : trois palettes par image, texte japonais seulement dans les cases qui different
 cb=Bank(); cm=[]; cp=[]; cj=[]; ap=[]
 for c in(0,1):
@@ -159,7 +164,7 @@ def cmd(s,p,a,tick):
     if s.d[a]==0xdf: MES[0]=s.d[a+1]                      # longueur de mesure
     return cmd0(s,p,a,tick)
 Song.cmd=cmd; s=Song(mus+'M86' if os.path.exists(mus+'M86') else mus+'M26').run(); bars=[int(round(s.time[min(k*MES[0],len(s.time)-1)]*60)) for k in(3,7,11,19,23,27,31,35,39,43,48)]; print('mesures',MES,len(s.time),bars)
-D=[('u32','end_tiles',tw(tiles),'0x%08X',8),('u16','end_maps',maps,'%d',40),('u8','end_cell',[cell[i]|cell[i+1]<<2|cell[i+2]<<4|cell[i+3]<<6 for i in range(0,len(cell),4)],'%d',40),('u8','end_picpal',attr,'%d',30),('u8','end_jp',pjp,'%d',30),('u16','end_pal',fl(pals),'0x%04X',16),('u32','end_glyphs',tw(glyph),'0x%08X',8),
+D=[('u32','end_tiles',tw(tiles),'0x%08X',8),('u16','end_maps',maps,'%d',40),('u8','end_cell',[cell[i]|cell[i+1]<<2|cell[i+2]<<4|cell[i+3]<<6 for i in range(0,len(cell),4)],'%d',40),('u8','end_picpal',attr,'%d',30),('u8','end_jp',pjp,'%d',30),('u16','end_pal',fl(pals),'0x%04X',16),('u32','end_glyphs',tw(glyph),'0x%08X',8),('u32','end_band',tw(bande),'0x%08X',8),('u16','end_bandpal',bpal,'0x%04X'),
  ('u32','cong_tiles',tw(cb.t),'0x%08X',8),('u16','cong_map',cm,'0x%04X'),('u16','cong_mapj',cj,'0x%04X'),('u16','cong_pal',cp,'0x%04X')]
 for n,b in zip(('sff1','sff2','ude'),bg): D+=[('u32',n+'_tiles',tw(b[0]),'0x%08X',8),('u16',n+'_map',b[1],'0x%04X'),('u16',n+'_pal',b[2],'0x%04X')]
 D+=[('u32','staff_tiles',tw(st),'0x%08X',8),('s16','staff_map',[v for m in sm for v in m],'%d',40),('u32','staff_spr',tw(ss),'0x%08X',8),('u16','staff_pal',spal,'0x%04X'),('u16','staff_bars',bars,'%d')]

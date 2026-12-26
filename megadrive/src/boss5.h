@@ -135,7 +135,7 @@ static void y5G(u16 f) {                        // dernier motif : quatre bras q
     oFire(BST_CLOUDF, G_SPREAD, yA, 40, 57, 5, 1); tuneT(&tp); add(&tp, bo.x + SP(32), y, SPE); tp.angle = 0x80 - yA; add(&tp, bo.x - SP(32), y, SPE); yA -= 16;
     oFire(BST_PELLET, G_SPREAD, yA2, 24, 57, 3, 1); tuneT(&tp); add(&tp, bo.x - SP(32), y, SPE); tp.angle = 0x80 - yA2; add(&tp, bo.x + SP(32), y, SPE); yA2 += 9; se(SE_KILL);
 }
-static void y5Next(s16 less) { bossPhase++; bo.hp = bo.hpEnd; bo.hpEnd -= less; se(SE_BLAST); }
+static void y5Next(s16 less) { bossPhase++; bo.hp = bo.hpEnd; bo.hpEnd -= less; }
 static void y5Reset(void) { bo.f = bo.seen = bo.mode = 0; }
 static void yuuka5Update(void) {
     u16 f; bool to; if (bo.dying && bo.f >= 32) las[0].on = 0; else lasUpdate();
@@ -154,16 +154,16 @@ static void yuuka5Update(void) {
         f = ++bo.f;
         if (bo.mode == 255) y5Fly(FALSE); else if (bo.mode == 0) { if (late) y5D(f); else y5A(f); } else if (bo.mode == 1) { if (late) y5E(f); else y5B(f); }
         if (yz) return; to = bo.seen >= 4; hurtBoss(&bo, TRUE); if (!to && bo.hp > bo.hpEnd) return;
-        phaseWon(to, 15); clearBullets(); y5Next(late ? 0 : 800); return; }
+        phaseWon(to, 15, ET_CIRCLE); clearBullets(); y5Next(late ? 0 : 800); return; }
     case 3: case 6: case 9: case 12: case 15: bo.f++; if (y5Fly(TRUE)) { bossPhase++; y5Reset(); } return;
     case 4: case 7: case 10:
         f = ++bo.f; y5C(f); to = f >= 500; hurtBoss(&bo, TRUE); if (!to && bo.hp > bo.hpEnd) return;
-        phaseWon(to, 15); clearBullets(); y5Next(bossPhase + 1 < 10 ? 1100 : 1200); y5Reset(); return;
+        phaseWon(to, 15, ET_NW_SE); clearBullets(); y5Next(bossPhase + 1 < 10 ? 1100 : 1200); y5Reset(); return;
     case 13: case 16:
         f = ++bo.f; hurtBoss(&bo, FALSE); y5F(f); if (f < 288) return;
-        phaseWon(TRUE, 0); clearBullets(); y5Next(1200); if (bossPhase == 17) { bo.hpEnd = 0; pal0 = PC(128, 64, 64); yPal(2); } y5Reset(); setTone(0); return;
+        phaseWon(TRUE, 0, ET_VERT); clearBullets(); y5Next(1200); if (bossPhase == 17) { bo.hpEnd = 0; pal0 = PC(128, 64, 64); yPal(2); } y5Reset(); setTone(0); return;
     case 17:
-        f = ++bo.f; y5G(f); hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 1000) bossEnd(); return;
+        f = ++bo.f; y5G(f); hurtBoss(&bo, TRUE); if (bo.hp <= 0 || f >= 1000) bossEnd(ET_NW_SE); return;
     default: f = ++bo.f; if (f == 32) yPal(0); bossDying();
     }
 }
