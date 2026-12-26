@@ -20,10 +20,29 @@ file, graphics or music from the original game. To build it, you need the origin
 
 See also the port of the fifth game: [touhou5-md](https://github.com/MADevil666/touhou5-md), whose engine this one is based on.
 
-## New in 1.2
+## Version history
 
-What you see and hear was checked against ReC98: boss explosions, bullet shapes and colours, dialogue, loading, pause and game over screens, endings, music room,
-logo music. Some bullets that were too fast or too slow were fixed. Less slowdown too: over whole stages, 1.3% of frames dropped on Normal (1.7% in v1.1) and 2.1% on Lunatic (2.3%).
+### v1.2 (26 December 2026)
+
+- Bullets of Yuuka, Marisa and Reimu that were too fast or too slow: fixed. Original shapes and colours
+- Bosses: original explosions, white flash when hit, entrance effects
+- Two-box dialogue, with text appearing progressively
+- Loading, pause and game over screens, endings with their scenery, ZUN Soft logo music
+- Music room: all 22 titles at once, the sixteen polygons and the starry sky
+- End-of-game bonuses, Skill Verdict and the way to the bad ending as on PC-98
+- Less slowdown: 1.3% of frames dropped on Normal and 2.1% on Lunatic
+
+### v1.1 (25 December 2026)
+
+- Patterns of almost every boss fixed: aim, speeds, angles and rings
+- Bosses last longer: the player's shots did too much damage when many were on screen
+- Scoring, grazing and rising difficulty as on PC-98
+- Title screen demos recalculated
+- In exchange, a little more slowdown: 1.7% on Normal and 2.3% on Lunatic (1.0% and 1.4% in v1.0)
+
+### v1.0 (25 December 2026)
+
+- First public version, with the whole game
 
 ## Credits
 
@@ -86,10 +105,29 @@ fichier, graphisme ni musique du jeu d'origine. Pour compiler, il faut le jeu d'
 
 Voir aussi le portage du cinquième jeu : [touhou5-md](https://github.com/MADevil666/touhou5-md), dont le moteur a servi de base à celui-ci.
 
-## Nouveau dans la 1.2
+## Historique des versions
 
-Ce qui se voit et s'entend a été relu face à ReC98 : explosions des boss, formes et couleurs des boulettes, dialogues, chargement, pause, game over, fins, salle de musique,
-musique du logo. Des boulettes trop rapides ou trop lentes ont été corrigées. Le jeu ralentit aussi moins : sur les niveaux entiers, 1,3 % d'images perdues en Normal (1,7 % en v1.1) et 2,1 % en Lunatic (2,3 %).
+### v1.2 (26 décembre 2026)
+
+- Boulettes de Yuuka, Marisa et Reimu qui allaient trop vite ou trop lentement : corrigées. Formes et couleurs d'origine
+- Boss : explosions d'origine, silhouette blanche quand ils sont touchés, effets d'arrivée
+- Dialogues à deux boîtes, avec le texte qui s'affiche peu à peu
+- Écrans de chargement, de pause et de game over, fins avec leur décor, musique du logo ZUN Soft
+- Salle de musique : les 22 titres à la fois, les seize polygones et le ciel étoilé
+- Bonus de fin de partie, Skill Verdict et passage à la mauvaise fin comme sur PC-98
+- Moins de ralentissements : 1,3 % d'images perdues en Normal et 2,1 % en Lunatic
+
+### v1.1 (25 décembre 2026)
+
+- Motifs de presque tous les boss corrigés : visée, vitesses, angles et anneaux
+- Boss plus résistants : les tirs du joueur faisaient trop de dégâts quand il y en avait beaucoup à l'écran
+- Points, frôlement et montée de la difficulté comme sur PC-98
+- Démos de l'écran-titre recalculées
+- En échange, un peu plus de ralentissements : 1,7 % en Normal et 2,3 % en Lunatic (1,0 % et 1,4 % en v1.0)
+
+### v1.0 (25 décembre 2026)
+
+- Première version publique, avec le jeu complet
 
 ## Crédits
 
