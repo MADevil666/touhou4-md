@@ -22,7 +22,7 @@ enum { SMALL, ROUND, RING, JAUNE };              // petite, pleine, cerclee, pet
 #define NDIRK 2                                  // familles de kunais utilisees : D_BLUE et D_YELLOW
 enum { D_BLUE, D_YELLOW, D_LIBRE1, D_LIBRE2, LASER, UNSEEN = 8, CROSS, STAR5 };         // LASER + palette : troncon de laser
 #define DIRK(k) (0x8000 | ((k) << 7))
-#define KIND(shape,pal) ((((shape) << 2) | (pal)) << 9)   // offset (octets) dans bullet_tab
+#define KIND(shape,pal) ((((shape) << 2) | (pal)) << 10)   // offset (octets) dans bullet_tab
 #define SP(p) ((s16)((p) * 16))                           // pixels PC-98 -> unites PC-98
 // multiplication 16x16 -> 32 en une instruction : GCC appelait sinon __mulsi3 (32 bits), bien plus lent
 static inline s32 mul16(s16 a, s16 b) { s32 q = a; __asm__("muls.w %1,%0" : "+d"(q) : "dmi"(b) : "cc"); return q; }
@@ -36,7 +36,7 @@ static inline s32 mul16(s16 a, s16 b) { s32 q = a; __asm__("muls.w %1,%0" : "+d"
 #define BTN_NO   (BTN_SLOW | BTN_BOMB)
 typedef struct Shot { u16 x, y; s16 vx, vy; u16 attr; u8 dmg, type, age, ang; u16 pad; struct Shot* next; } Shot;    // 10.6, position + 4 px ; type : voir gen/shots.py ; y = 0x8000 : consomme (disposition connue de shots.s)
 void shots_move(Shot* s, Shot** row, u16* count);
-u32 shots_draw(Shot* s, u32 n, VDPSprite* sat, u32 index, u32 cel, u32 stride);
+u32 hits_draw(void* h, u32 n, VDPSprite* sat, u32 index); void shapes_draw(const void* s, u32 n, u16* map, u32 base); u32 shots_draw(Shot* s, u32 n, VDPSprite* sat, u32 index, u32 cel, u32 stride);
 typedef struct { s16 x, y, vx, vy; u8 type, on; } Item;       // 1/16 px PC-98 ; on = 2 : attire vers le joueur
 enum { I_POWER, I_POINT, I_DREAM, I_BIGPOWER, I_BOMB, I_1UP, I_FULLPOWER };      // memes numeros que TH04
 enum { REIMU, MARISA };
@@ -53,9 +53,9 @@ typedef struct {            // ennemi, unites PC-98
 #define NI 40
 #define NY 240                      // boulettes "jeunes", en deceleration
 static u16 maxB = MAX_BULLETS;                   // limite de MDT5. Hard et Lunatic : 240 en tout, pour rester jouable
-static Bullet bullets[MAX_BULLETS + 1], young[NY + 1];
+Bullet bullets[MAX_BULLETS + 1], young[NY + 1];
 typedef struct { s16 vx, vy, dx, dy; u8 t, turn, a, speed; s8 step; } Young;   // turn : 1 = s'arrete puis repart dans la direction a, a la vitesse speed ; 5 = pareil, vers le joueur ; 3 = accelere ; 2 = rebondit une fois (cotes, haut) ; 7 et 9 = deux virages de +90 ou -90 degres
-static Young yg[NY]; static u16 ny;
+Young yg[NY]; u16 ny;
 static u16 mapbuf[2][2 + 30 * 32 + 2] __attribute__((aligned(4))); static u16* mapP = mapbuf[0];      // deux cartes et deux listes de sprites : voir endPlay
 static VDPSprite spBuf2[SAT_MAX_SIZE + 16]; static VDPSprite* spBuf = vdpSpriteCache;
 static void hard(void);
@@ -239,7 +239,15 @@ static void fogDraw(void) {
         else spr(x - 8, y - 8, SZ(2, 2), TA(c->col == 2 ? 1 : 2, T_CLOUD + (c->col ? T[f] : 17)));
     }
 }
-static struct { s16 x, y; } v72[256];             // vitesse de depart (72) des boulettes qui ralentissent, par angle : deux multiplications de moins
+struct { s16 x, y; } v72[256];             // vitesse de depart (72) des boulettes qui ralentissent, par angle : deux multiplications de moins
+typedef struct { Bullet* b; Young* q; s16 x, y, k; u16 kind, dir; } Burst; void burst(const u8* ang, u32 n, const Burst* p);
+static void addBullet(s16 x, s16 y, u8 a, u16 speed, u16 kind, bool decel);
+static void addBurst(s16 x, s16 y, const u8* ang, u16 n, u16 speed, u16 kind, bool decel) {      // n boulettes d'un meme point (dans le terrain), meme vitesse : comme n appels a addBullet
+    const u16 t = NBUL; if (t >= maxB) return; n = min(n, maxB - t);
+    if (fogG || (decel && ny + n > NY)) { while (n--) addBullet(x, y, *ang++, speed, kind, decel); return; }
+    const bool o = (kind & 0x8400) == 0x8000; const Burst p = {decel ? &young[ny] : &bullets[ctx.count], decel ? &yg[ny] : NULL, x, y, mulu(speed, 597) >> 8, o ? kind & 0xFF80 : kind, o ? 0x7C : 0};
+    burst(ang, n, &p); if (decel) ny += n; else ctx.count += n;
+}
 static void addBullet(s16 x, s16 y, u8 a, u16 speed, u16 kind, bool decel) {        // x, y en 10.6 ; vitesse en 1/16 px PC-98
     if ((u16)x >= FX(232) || (u16)y >= FX(232) || NBUL >= maxB) return;
     kind = dirKind(kind, a); s16 c = sin_tab[a + 64], s = sin_tab[a]; s16 k = mulu(speed, 597) >> 8;      // *7/3
@@ -264,7 +272,7 @@ static void youngUpdate(void) {                 // une boulette sur deux a chaqu
     s16 i = ny - 1; if ((i ^ frame) & 1) i--;
     for (; i >= 0; i -= 2) {
         u32 r = young_fast(&young[i], &yg[i], (i >> 1) + 1); if (!r) break;       // le cas courant, en assembleur ; s'arrete sur une boulette a traiter ici
-        i = (((u16)r - 1) << 1) | (i & 1); Bullet* b = &young[i]; Young* q = &yg[i]; if (r >> 16) goto out;
+        i = ((r - 1) << 1) | (i & 1); Bullet* b = &young[i]; Young* q = &yg[i];
         u8 t = q->t = q->t > 2 ? q->t - 2 : 0;
         if (!t) {                                                                                 // vitesse finale : passe dans la liste principale
             if (q->turn >= 17) { q->a = aim(b->x - FX(4), b->y - FX(4)); }      // 17, 19, 21 : deux a quatre virages vers le joueur
@@ -450,11 +458,7 @@ static void hitFx(const Shot* s) {
 }
 static inline void spr8(s16 x, s16 y, u16 at) { VDPSprite* o = sp++; o->y = (y >> 6) + 124; ((u16*)o)[1] = ++spi; o->attribut = at; o->x = (x >> 6) + 124; }      // deja dans le terrain
 static void hitsDraw(void) {                     // devant le boss et les ennemis
-    static const u8 C[13] = {0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3};
-    for (Fx* p = hits; p < hits + NHIT; p++) if (p->age) {
-        if (spi < 72) spr8(p->x, p->y, TA(1, 512) + p->k + C[p->age]);
-        p->x += p->vx; p->y += p->vy; if (++p->age > 12) p->age = 0;
-    }
+    spi = hits_draw(hits, NHIT, sp, spi); sp = spBuf + spi;
 }
 static void fxDraw(void) {                       // en dernier : ne prend que les sprites restants
     static const u8 SC[8] = {0, 1, 2, 3, 1, 2, 3, 4};

@@ -44,11 +44,11 @@ static void add(const Tmpl* t, s16 X, s16 Y, u8 mode) {      // X, Y : unites PC
     case G_RND: case G_RNDV: while (n--) addBullet(x, y, a + rnd(), v + (g == G_RNDV && !dec ? rnd() & 31 : 0), kind, dec); break;      // vitesse au hasard perdue si elles ralentissent, comme dans l'original
     case G_FRND: addBullet(x, y, a + rnd(), v, kind, dec); break;
     case G_CONE: while (n--) addBullet(x, y, a - 16 + (rnd() & 31), v, kind, dec); break;
-    case G_RING: case G_RING_A: RINGN(n, a, addBullet(x, y, a, v, kind, dec)) break;
+    case G_RING: case G_RING_A: if (n <= 64) { u8 b[64], *q = b; const u16 c = n; RINGN(n, a, *q++ = a) addBurst(x, y, b, c, v, kind, dec); } else RINGN(n, a, addBullet(x, y, a, v, kind, dec)) break;
     case G_SPREAD: case G_SPREAD_A: {           // nombre pair : symetrique autour de l'axe
         if (fogG && mulu(n, t->delta) <= 64) fogDir(a, v);
-        u8 q = n & 1 ? 0 : t->delta >> 1; if (n & 1) { addBullet(x, y, a, v, kind, dec); n--; q = t->delta; }
-        for (; n; n -= 2, q += t->delta) { addBullet(x, y, a + q, v, kind, dec); addBullet(x, y, a - q, v, kind, dec); }
+        u8 q = n & 1 ? 0 : t->delta >> 1, b[64], *p = b; n = min(n, 64); const u16 c = n; if (n & 1) { *p++ = a; n--; q = t->delta; }
+        for (; n; n -= 2, q += t->delta) { *p++ = a + q; *p++ = a - q; } addBurst(x, y, b, c, v, kind, dec);
         break; }
     case G_STACK: case G_STACK_A: if (fogG) fogDir(a, v); for (; n--; v += t->delta) addBullet(x, y, a, v, kind, dec); break;
     default: if (fogG) fogDir(a, v); addBullet(x, y, a, v, kind, dec);
@@ -59,16 +59,17 @@ static void add(const Tmpl* t, s16 X, s16 Y, u8 mode) {      // X, Y : unites PC
 #define NG 16
 #define T_GDOT 9                                // tuile systeme inutilisee : point plein, couleur 14 de la palette (7 rouge en palette 1, 9 bleu pale en palette 2)
 static const u32 gDot[8] = {0, 0x00111000, 0x01111100, 0x01111100, 0x01111100, 0x00111000, 0, 0};
-static struct { u8 on, n, a, col, fire; s8 da; s16 x, y, r, dr; Tmpl t; } gath[NG];
+static struct { u8 on, n, a, col, fire; s8 da; s16 x, y, r, dr; Tmpl t; } gath[NG]; static u16 gHi;      // rien d'actif a partir de gHi
 static void gatherAdd(s16 X, s16 Y, u16 r, u8 n, s8 da, u8 col, const Tmpl* t) {
     for (u16 i = 0; i < NG; i++) if (!gath[i].on) {
-        gath[i].on = 1; gath[i].n = n; gath[i].a = 0; gath[i].da = da; gath[i].col = col; gath[i].x = X; gath[i].y = Y; gath[i].r = r; gath[i].dr = r >> 5; gath[i].fire = t != NULL;
+        gath[i].on = 1; if (i >= gHi) gHi = i + 1; gath[i].n = n; gath[i].a = 0; gath[i].da = da; gath[i].col = col; gath[i].x = X; gath[i].y = Y; gath[i].r = r; gath[i].dr = r >> 5; gath[i].fire = t != NULL;
         if (t) { gath[i].t = *t; gath[i].t.spawn = BST_PELLET; } return;
     }
 }
 static void gatherInit(void) { for (u16 k = 0; k < 17; k++) { u16 n = 2 + (k >> 1); for (u16 i = 0; i < n; i++) { s16 dx, dy; vel(&dx, &dy, (i * 64 + 32) / n, (4 + 8 * k) * 7 / 12); cPt[k][i][0] = dx; cPt[k][i][1] = dy; } } }
 static void gatherUpdate(void) {
-    for (u16 i = 0; i < NG; i++) if (gath[i].on) { gath[i].a += gath[i].da; if ((gath[i].r -= gath[i].dr) < SP(2)) { gath[i].on = 0; if (gath[i].fire) add(&gath[i].t, gath[i].x, gath[i].y, REG); } }
+    while (gHi && !gath[gHi - 1].on) gHi--;
+    for (u16 i = 0; i < gHi; i++) if (gath[i].on) { gath[i].a += gath[i].da; if ((gath[i].r -= gath[i].dr) < SP(2)) { gath[i].on = 0; if (gath[i].fire) add(&gath[i].t, gath[i].x, gath[i].y, REG); } }
 }
 static void ringDots(s16 mx, s16 my, s16 r, u16 n, u8 a, u16 at);
 static void splashDraw(void) {                  // cercle blanc qui s'ouvre la ou un objet apparait : rayon de 2 a 32 pixels PC-98, par pas de 2
@@ -97,10 +98,10 @@ static void entreeCercles(s16 X, s16 Y, u16 d, u8 c1, u8 c2) {      // arrivee d
     const s16 r = mulu(d, 298) >> 8; const u16 n = r > 60 ? 128 : r > 24 ? 64 : r > 10 ? 32 : 8;
     for (u16 i = 0; i < 3; i++) ringDots(PX(X), PX(Y), r + i * 7 / 2, n, i * (256 / n) / 3, dotAt(i ? c2 : c1));
 }
-static void gatherDots(void) { splashDraw(); for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n > 8) ringDots(PX(gath[i].x), PX(gath[i].y), PX(gath[i].r), gath[i].n, gath[i].a, dotAt(gath[i].col)); }
+static void gatherDots(void) { splashDraw(); for (u16 i = 0; i < gHi; i++) if (gath[i].on && gath[i].n > 8) ringDots(PX(gath[i].x), PX(gath[i].y), PX(gath[i].r), gath[i].n, gath[i].a, dotAt(gath[i].col)); }
 static void gatherDraw(void) {                  // au-dela de deux anneaux, un point sur deux a chaque image
-    u16 c = 0; for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n <= 8) c++;
-    if (c) for (u16 i = 0; i < NG; i++) if (gath[i].on && gath[i].n <= 8) {
+    u16 c = 0; for (u16 i = 0; i < gHi; i++) if (gath[i].on && gath[i].n <= 8) c++;
+    if (c) for (u16 i = 0; i < gHi; i++) if (gath[i].on && gath[i].n <= 8) {
         const s16 X = PX(gath[i].x) - 3, Y = PX(gath[i].y) - 3; const u16 at = gDotAt(gath[i].col);
         for (u16 k = 0; k < 2; k++) {
             if (c > 2 && ((frame ^ i ^ k) & 1)) continue;

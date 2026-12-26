@@ -43,11 +43,7 @@ static void shUpdate(void) {
 static void shDraw(void) {                      // le nombre de formes baisse peu a peu quand l'image est chargee
     if (shLoad) { const u16 o = (shLoad - 1) * 75; DMA_queueDma(DMA_VRAM, (void*)(bbT + o * 8), (T_SHAPE + o) * 32, 75 * 16, 2); if (++shLoad > 3) shLoad = 0; return; }
     if (dbg[0] > 84) { if (shN > 8) shN -= 2; } else if (dbg[0] < 72 && shN < NSHAPE) shN++;
-    u16* const m0 = MAPROW0 - 1;
-    for (u16 i = 0; i < shN; i++) {
-        const u16 x = shp[i].x, y = shp[i].y; u16* m = m0 + ((y >> 4) & 0xFE0) + (x >> 9); const u8* q = shape_map + ((((y >> 3) & 56) | ((x >> 6) & 7)) << 2);
-        if (q[0] && !m[0]) m[0] = T_SHAPE - 1 + q[0]; if (q[1] && !m[1]) m[1] = T_SHAPE - 1 + q[1]; if (q[2] && !m[32]) m[32] = T_SHAPE - 1 + q[2]; if (q[3] && !m[33]) m[33] = T_SHAPE - 1 + q[3];
-    }
+    shapes_draw(shp, shN, MAPROW0 - 1, T_SHAPE - 1);
 }
 static void chkStep(u16 k) {                    // carres blancs, sur fond noir (0 a 7) puis sur le damier ; 16 : damier entier : 32 rangees, le plan boucle
     const u32* w = st0->wipe + k * 28; const u16 p = scPix >> 3; const u8* c = chk_map;

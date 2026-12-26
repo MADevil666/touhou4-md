@@ -60,11 +60,10 @@ for k in range(nk):
             for ty,tx in((0,0),(0,8),(8,0),(8,8)): t=c[ty:ty+8,tx:tx+8]; ent.append(add_tile(t) if t.any() else None)
     tab.append(ent)
 table=[0 if e is None else 0x8000|(p<<13)|(e[2]<<12)|(e[1]<<11)|(BASE+e[0]) for k in range(nk) for p in range(4) for e in tab[k]]
-half=len(table); NPLUS=len(tiles)-134; print('boulettes rondes :',len(tiles),'tuiles')
-for i in range(0,half,4):
-    c=[table[i+j]!=0 for j in range(4)]; t,b,l,r=c[0]or c[1],c[2]or c[3],c[0]or c[2],c[1]or c[3]
-    table+=[((1 if t and b else 0 if t else 2)*3+(1 if l and r else 0 if l else 2))*40,table[i-i%256]&0x7FFF,0,0]
-open(ROOT+'/src/gfx_data_asm.h','w').write('// GENERE par gen/th04.py\n#define BTAB2 %d\n'%(half*2))
+cells=table; table=[]; NPLUS=len(tiles)-134; print('boulettes rondes :',len(tiles),'tuiles')
+for i in range(0,len(cells),4):        # entrees de 8 mots, lues dans l'ordre par bullets.s : routine*40, quatre cases, attribut sprite, 0, 0
+    c=[cells[i+j]!=0 for j in range(4)]; t,b,l,r=c[0]or c[1],c[2]or c[3],c[0]or c[2],c[1]or c[3]
+    table+=[((1 if t and b else 0 if t else 2)*3+(1 if l and r else 0 if l else 2))*40]+cells[i:i+4]+[cells[i-i%256]&0x7FFF,0,0]
 defs=[]; prev={}
 def put(n,frames,p): defs.append((n,BASE+len(tiles),len(spr_tiles(frames[0])))); prev[n]=(frames,p); tiles.extend(L[p][0][t] for f in frames for t in spr_tiles(f))
 # ---------- sprites residents
