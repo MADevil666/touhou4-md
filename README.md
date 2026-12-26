@@ -9,7 +9,7 @@ The whole game is here: six stages, the Extra stage, Reimu and Marisa with two s
 endings, the 22-tune music room, the title screen demos and **five languages** (English, French, Spanish, Brazilian Portuguese, Japanese).
 
 The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest)
-and on [itch.io](https://madevil666.itch.io/touhou-4). Version 1.2 has been
+and on [itch.io](https://madevil666.itch.io/touhou-4). Version 1.2.1 has been
 tested in the BizHawk emulator, at 60 Hz, and tried on a real Wondermega. 50 Hz has not been tested.
 
 **[Illustrated guide](https://claude.ai/artifact/PoT7LByNV59UkPAMQwYE6i)**: the game, how to play, languages, charts, how the port works, and what had to be adapted
@@ -21,6 +21,12 @@ file, graphics or music from the original game. To build it, you need the origin
 See also the port of the fifth game: [touhou5-md](https://github.com/MADevil666/touhou5-md), whose engine this one is based on.
 
 ## Version history
+
+### v1.2.1 (27 December 2026)
+
+- Menus, options and character select: text redrawn to be readable; unselected portraits fully dimmed
+- Screen changes: no more garbage frames when a game or a demo starts, and no more white flash when returning to the title
+- ZUN Soft logo: appears after 1.7 seconds of music as on PC-98, instead of 6
 
 ### v1.2 (26 December 2026)
 
@@ -94,7 +100,7 @@ Le jeu est complet : six niveaux, le niveau Extra, Reimu et Marisa avec deux typ
 fins, la salle de musique et ses 22 morceaux, les démos de l'écran-titre et **cinq langues** (anglais, français, espagnol, portugais du Brésil, japonais).
 
 La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest) du dépôt
-et sur [itch.io](https://madevil666.itch.io/touhou-4). La version 1.2 a été testée
+et sur [itch.io](https://madevil666.itch.io/touhou-4). La version 1.2.1 a été testée
 dans l'émulateur BizHawk, en 60 Hz, et essayée sur une vraie Wondermega. Le 50 Hz n'a pas été essayé.
 
 **[Guide illustré](https://claude.ai/artifact/XJpaA5SMYH1c4nsBCeQXUW)** : le jeu, comment jouer, les langues, des graphiques, le fonctionnement du portage et ce qu'il a fallu adapter
@@ -106,6 +112,12 @@ fichier, graphisme ni musique du jeu d'origine. Pour compiler, il faut le jeu d'
 Voir aussi le portage du cinquième jeu : [touhou5-md](https://github.com/MADevil666/touhou5-md), dont le moteur a servi de base à celui-ci.
 
 ## Historique des versions
+
+### v1.2.1 (27 décembre 2026)
+
+- Menus, options et choix du personnage : textes redessinés pour être lisibles ; portraits non choisis entièrement assombris
+- Passages d'un écran à l'autre : plus d'images parasites au début d'une partie ou d'une démo, plus d'éclair blanc au retour au titre
+- Logo ZUN Soft : il arrive après 1,7 seconde de musique comme sur PC-98, au lieu de 6
 
 ### v1.2 (26 décembre 2026)
 

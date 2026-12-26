@@ -22,17 +22,29 @@ x=np.concatenate(R); qi,qa,qp=quant(x,2,fixed=[(255,255,255)]); gb=Bank(); gmap=
 # ---------- ecran-titre : trois palettes (image japonaise : sans la mention du patch)
 x,im,p=ecran('OP1.PI','JP/D1'); P1=np.array(p,float); print('OP1',[tuple(int(v) for v in c) for c in p])
 w=np.ones((224,320)); qi,qa,qp=quant(grain(x,5),3,seed=3); ti=Bank(); tmap=amap(ti,qi,qa); tpal=[PAL(q) for q in qp]; vue.append(rendu(qi,qa,qp)); print('titre',len(ti.t),'tuiles',len({c for q in tpal for c in q}),'couleurs')
-# ---------- libelles : 48x9, quatre niveaux de couverture (indices 2-4 normal, 5-7 choisi, 8-10 verrouille) ; curseur en 11-14, ombre du texte en 1
-fond=x[125:215,112:160].mean((0,1)); mix=lambda c,b,k:md(np.array(b)*(1-k)+np.array(c)*k); ramp=lambda c:[mix(c,fond,k) for k in(.45,.75,1)]
-mpal=[0,0]+ramp(P1[1])+ramp(P1[8])+ramp(P1[12])+[0]*4+[0x0EEE]; lab=[]
-def niveaux(v): q=np.digitize(v,(.16,.42,.72)); return q+(q>0)
-for a,c in cdg('SFT2.CD2')+cdg('SFT1.CD2'):
-    v=reduce(a.astype(float)[...,None],9,48)[...,0]; q=np.zeros((16,48),int); q[3:12]=niveaux(v); lab+=[q[y:y+8,x_:x_+8] for x_ in range(0,48,8) for y in(0,8)]
-nl=len(lab)//12
-for s in('Stage','Language','English','Fran\u00e7ais','Espa\u00f1ol','Portugu\u00eas','\u65e5\u672c\u8a9e'):       # absents de l'original : meme graisse, meme taille
-    jp=ord(s[0])>255; f=ImageFont.truetype('C:/Windows/Fonts/'+('msgothic.ttc' if jp else 'arial.ttf'),88 if jp else 84); W_=ImageDraw.Draw(Image.new('L',(8,8))).textlength(s,f); zz=min(1,46*8/W_)
-    lay=Image.new('L',(int(W_)+8,128)); ImageDraw.Draw(lay).text((0,11.4*8),s,255,f,anchor='ls'); lay=lay.resize((int((W_+8)*zz),128)); im8=Image.new('L',(384,128)); im8.paste(lay,((384-lay.width)//2,0)); q=niveaux(np.asarray(im8).reshape(16,8,48,8).mean((1,3))/255*.8)
-    lab+=[q[y:y+8,x_:x_+8] for x_ in range(0,48,8) for y in(0,8)]
+# ---------- libelles : 48x16, police etroite dessinee au pixel (gen/police.py) : lisible a 320 x 224, au contraire des lettres de l'original reduites de moitie (methode de MDT5 v1.3.1)
+# contour clair en 2, lettre en 4 (normal) ; +3 choisi, +6 verrouille (label() de menu_titre.h) ; curseur en 11-14
+import police,re
+fond=x[125:215,112:160].mean((0,1)); BLANC=(255,255,255); etat=lambda c:[md(BLANC),md((np.array(c,float)+255)/2),md(c)]
+mpal=[0,0]+etat(P1[1])+etat(P1[8])+etat((182,109,146))+[0]*4+[0x0EEE]; lab=[]
+def ligne(t):
+    o=np.zeros((8,sum(police.glyphe(c)[0]+1 for c in t)-1),bool); x_=0
+    for c in t:
+        w_,g=police.glyphe(c)
+        for i in range(w_): o[:,x_+i]=[v>>(7-i)&1 for v in g]
+        x_+=w_+1
+    return o
+def bord(m): q=np.pad(m,1); return np.any([q[1+a:1+a+m.shape[0],1+b:1+b+m.shape[1]] for a in(-1,0,1) for b in(-1,0,1)],0)
+G12={chr(int(m[1])):[(10-int(m[5])-int(m[3])+i,int(l[:2],16)>>max(int(m[4]),0)) for i,l in enumerate(m[6].split())] for m in re.finditer(r'ENCODING (\d+)\n(?:.*\n){2}BBX (\d+) (\d+) (-?\d+) (-?\d+)\nBITMAP\n((?:[0-9A-F]+\n)*)ENDCHAR',open(ROOT+'/gen/fonts/k8x12.bdf').read())}
+NOMS=['Start','Extra Start','HiScore','Music Room','Option','Quit','Rank','Player','Bomb','Music','S.E.','Easy','Normal','Hard','Lunatic','FM(26)','FM(86)','MIDI','off','Beep','FM','Reset','TurboMode','Slow Mode','']+list('0123456789')      # ordre de SFT2.CD2 puis SFT1.CD2
+nl=len(NOMS); assert nl==len(cdg('SFT2.CD2')+cdg('SFT1.CD2')),nl
+for t in NOMS+['Stage','Language','English','Fran\u00e7ais','Espa\u00f1ol','Portugu\u00eas','\u65e5\u672c\u8a9e']:       # les derniers sont absents de l'original
+    m=np.zeros((16,48),bool)
+    if t and ord(t[0])>255:
+        for i,c in enumerate(t):
+            for r_,v in G12[c]: m[2+r_,12+i*8:20+i*8]=[v>>(7-b_)&1 for b_ in range(8)]
+    elif t: o=ligne(t); o=np.delete(o,sum(police.glyphe(c)[0]+1 for c in t[:t.index(' ')]),1) if o.shape[1]>46 and ' ' in t else o; assert o.shape[1]<=46,(t,o.shape); x0=(48-o.shape[1])//2; m[4:12,x0:x0+o.shape[1]]=o
+    q=np.where(m,4,np.where(bord(m),2,0)); lab+=[q[y:y+8,x_:x_+8] for x_ in range(0,48,8) for y in(0,8)]
 cur=np.zeros((16,32,3)); cm=np.zeros((16,32),bool); C=cdg('CAR.CD2'); print('libelles',nl,'curseurs',len(C),C[0][0].shape)
 for i,(a,c) in enumerate((C[0],C[1])): cov=reduce(a.astype(float)[...,None],9,16)[...,0]; cur[3:12,i*16:i*16+16]=INV(reduce(LIN(p)[c]*a[...,None],9,16)/np.maximum(cov,.01)[...,None]); cm[3:12,i*16:i*16+16]=cov>.3
 ci,_,cp=quant(cur,1,mask=cm,n=4); ci=np.where(ci>0,ci+10,0); mpal[11:15]=PAL(cp[0])[1:5]; ctiles=[ci[y:y+8,x_:x_+8] for i in(0,16) for x_ in(i,i+8) for y in(0,8)]
@@ -44,7 +56,9 @@ vue.append(O)
 im,p=pi(rd('SLB1.PI','D1')); print('SLB1',[tuple(int(v) for v in c) for c in p]); base=INV(reduce(LIN(p)[im],224,320)); base=lisse(base,60,3)
 port=[];ppal=[]
 for a,c in cdg('SL.CD2'):
-    y=lisse(INV(reduce(LIN(p)[c],136,128)),40,2); qi,_,qp=quant(grain(y,6),1); ppal.append(PAL(qp[0])); vue.append(rendu(qi,np.zeros((17,16),int),qp))
+    y=lisse(INV(reduce(LIN(p)[c],136,128)),40,2); qi,_,qp=quant(grain(y,6),1); L_=[tuple(int(v) for v in c_) for c_ in qp[0]]; j=min(range(1,len(L_)),key=lambda n_:sum(L_[n_]))
+    if len(L_)>14 and j!=14: L_[14],L_[j]=L_[j],L_[14]; qp=[L_]; t_=qi.copy(); qi[t_==14]=j; qi[t_==j]=14; print('couleur 14 du portrait',L_[14])      # la couleur 14 des sprites n'est jamais assombrie par le mode ombre : on y met la plus sombre
+    ppal.append(PAL(qp[0])); vue.append(rendu(qi,np.zeros((17,16),int),qp))
     port+=[qi[y_:y_+8,x_:x_+8] for ry in(0,32,64,96) for rx in range(0,128,32) for x_ in range(rx,rx+32,8) for y_ in range(ry,ry+32,8)]+[qi[128:136,x_:x_+8] for x_ in range(0,128,8)]
 def boite(im8,x0,y0,w,h,c,r=4):
     for y in range(h):
@@ -59,7 +73,8 @@ def fondsel(boites,caches):
     return u
 BA=[(2,176,152,24),(162,176,152,24)]; BB=[(8,176,136,14),(156,176,156,14),(156,192,156,14)]; CA=[(24,32),(168,32)]; CB=[(92,24)]
 ua,ub=fondsel(BA,CA),fondsel(BB,[]); ub[28:28+136,96:96+128]=np.array(p[1],float)       # image du tir a (92,24), ombre de 4 pixels a droite et en bas
-qi,qa,qp=quant(np.concatenate([ua,ub]),1,fixed=[tuple(p[2]),tuple(p[1])],n=14); qp[0][15]=p[3]; spal=PAL(qp[0]); sel=[]; vue.append(rendu(qi,qa,qp))
+qi,qa,qp=quant(np.concatenate([ua,ub]),1,fixed=[tuple(p[2]),tuple(p[1])],n=14); qp[0][15]=(255,182,255);      # texte non choisi : plus clair que p[3] de l'original, peu lisible sur les boites violettes
+spal=PAL(qp[0]); sel=[]; vue.append(rendu(qi,qa,qp))
 for k,(q,cache) in enumerate(((qi[:224],CA),(qi[224:],CB))):
     b=Bank(); b.add(np.full((8,8),2)); m=amap(b,q,np.zeros((28,40),int)); hid=np.zeros((28,40),bool)
     for x0,y0 in cache: hid[-(-y0//8):(y0+136)//8,-(-x0//8):(x0+128)//8]=True

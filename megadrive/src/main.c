@@ -937,7 +937,7 @@ static void screenInit(void) {                  // ecran de jeu ; rappele apres 
     VDP_fillTileMapRect(WINDOW, HW(1), 28, 0, 12, 28);     // tuile systeme 1 = couleur 1 pleine
     VDP_setWindowOnRight(6); VDP_setWindowOnTop(0);
     VDP_loadTileData(gfx_tiles, TILE_USER_INDEX, GFX_NUM_TILES, DMA);
-    palStage(0); PAL_setColors(0, palS, 64, CPU); VDP_setTextPriority(1);
+    palStage(0); static const u16 noir[64] = {0}; PAL_setColors(0, noir, 64, CPU); VDP_setTextPriority(1);      // reste noir : les plans montrent encore les cartes de l'ecran precedent ; oeil() puis loadStage() mettent les couleurs
     memset(hudOld, 0xFF, sizeof hudOld); ctx.arr = bullets; ctx.map = MAPROW0 - 1; hudInit(); curPl = curBo = 0xFFFF;
 }
 #define SLOT_T(s) (T_SLOT + (s) * 75)
@@ -1133,7 +1133,7 @@ static void game(void) {
 int main(bool hard) { VDP_setEnable(FALSE); screenInit(); PAL_setColor(0, 0); XGM2_loadDriver(TRUE); SYS_setVIntCallback(vint); for (u16 a = 0; a < 256; a++) { v72[a].x = (mul16(sin_tab[a + 64], 167) >> 8) & ~1; v72[a].y = mul16(sin_tab[a], 167) >> 8; } hiLoad(); langLoad(); lastV = vtimer; zunSoft(); tStart(TRUE);
     while (TRUE) {
         if (!title()) continue;
-        if (!menuSkip && !selectChara()) { tStart(FALSE); continue; }
+        if (!menuSkip && !selectChara()) { tGarde = TRUE; tStart(FALSE); continue; }
         screenInit(); dbg[7] = 0; game(); over = 0; tStart(TRUE);
     }
     return 0;

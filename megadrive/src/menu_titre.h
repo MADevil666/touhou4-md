@@ -21,7 +21,7 @@ static void zunSoft(void) {
     plainFont(); eText(BG_A, "Megadrive Port : MADevil", 3, 8, 26);          // palette 3, en fondu avec le logo
     lastV = vtimer; seCur = seF = 0; u16 k = 0, out = 0; dbg[7] = 0xA000; joyOld = joy = 0xFFFF; for (u16 i = 0; i < 64; i++) eBuf[i] = 0;
     if (!menuSkip) mPlay(mus_logo);
-    DMA_queueDma(DMA_CRAM, eBuf, 0, 64, 2); for (u16 f = SYS_isPAL() ? 310 : 372; f && optMus && !menuSkip; f--) { endFrame(); if (joy & ~joyOld & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) { joyOld = joy; break; } }      // comme l'original : la musique seule jusqu'a sa troisieme mesure
+    DMA_queueDma(DMA_CRAM, eBuf, 0, 64, 2); for (u16 f = SYS_isPAL() ? 84 : 101; f && optMus && !menuSkip; f--) { endFrame(); if (joy & ~joyOld & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) { joyOld = joy; break; } }      // comme l'original : la musique seule pendant deux mesures (snd_delay_until_measure) ; celles de LOGO.M font 24 tics, soit 1,69 s en tout
     for (u16 i = 16; i < 48; i++) eBuf[i] = ePal[i];
     for (u16 f = 0; f < 170 && out < 9 && !menuSkip; f++) {
         for (u16 i = 0; i < 12; i++) if (E[i].f == f) fireAdd(E[i].x, E[i].y, E[i].n, E[i].set);
@@ -54,15 +54,21 @@ static void label(u16 slot, u16 id, u16 st1) {  // st1 : 0 normal, 1 choisi, 2 v
 static void lSpr(u16 slot, s16 x, s16 y) { eSpr(x, y, SZ(4, 2), 0x8000 | TA(3, T_LAB + slot * 12)); eSpr(x + 32, y, SZ(2, 2), 0x8000 | TA(3, T_LAB + slot * 12 + 8)); }
 static void desc(const char* s) { VDP_clearTileMapRect(BG_A, 0, 27, 40, 1); jReset(T_CUR + 8, 0); eText(BG_A, s, 3, 40 - tlen(s), 27); }
 static bool tKey(void) { return menuSkip || (joy & ~joyOld & (BTN_OK | BTN_NO)); }
-static bool tGarde;                            // au retour de la salle de musique : le morceau choisi continue
+static bool tGarde;                            // la musique en cours continue : retour de la salle de musique ou du choix du personnage
+static u8 tNoir;                               // titre pret mais encore noir ; title() l'allume avec son menu : 1 d'un coup, 2 en fondu (retour des records), comme l'original
+static void tGlisse(const u16* m) {             // les 9 rangees d'un coup pendant le retour de trame : aucune image a moitie changee
+    u16 *b = (u16*)ePix, *q = b; for (u16 y = 0; y < 9; y++, q += 24) for (u16 x = 0; x < 40; x++) { u16 v = *m++; *q++ = (v & 0xE000) | ((v & 0x1FFF) + T_PIC); }
+    DMA_queueDma(DMA_VRAM, b, VR_B + 2 * 128, 9 * 64, 2);
+}
 static void tStart(bool anim) {                 // le titre glisse depuis la droite sur fond blanc (six images, une toutes les 4 trames), puis le dessin sort du blanc : les noirs d'abord
     if (!tGarde) XGM2_stop(); endScreen(FALSE); noSprites(); seCur = seF = 0; joyOld = joy = 0xFFFF; dbg[7] = 0xA010; bool vite = !anim || menuSkip;
     if (!vite) { for (u16 i = 0; i < 64; i++) ePal[i] = E_WHITE; lastV = vtimer; for (u16 k = 0; k <= 16 && !vite; k++) { eTone(8 - (k >> 1), E_BLACK); for (u16 i = 0; i < 4; i++) { endFrame(); if (tKey()) vite = TRUE; } } }      // du noir au blanc
     if (!vite) {
         VDP_loadTileData(gl_tiles, T_PIC, N_GL, DMA); for (u16 i = 0; i < 64; i++) ePal[i] = E_WHITE; memcpy(ePal, gl_pal, 64); ePal[0] = E_WHITE; lastV = vtimer;
-        for (u16 k = 0; k < 7 && !vite; k++) { if (k < 6) tMap(gl_map + k * 360, T_PIC, 2, 11); eTone(k * 4 / 6, E_WHITE); for (u16 i = 0; i < 4; i++) { endFrame(); if (tKey()) vite = TRUE; } }
+        for (u16 k = 0; k < 7 && !vite; k++) { if (k < 6) tGlisse(gl_map + k * 360); eTone(k * 4 / 6, E_WHITE); for (u16 i = 0; i < 4; i++) { endFrame(); if (tKey()) vite = TRUE; } }
     }
-    eTone(8, E_WHITE); endFrame(); castFont(); VDP_loadTileData(ti_tiles, T_PIC, N_TITRE, DMA); VDP_loadTileData(cur_tiles, T_CUR, 8, DMA); tMap(ti_map, T_PIC, 0, 28); memcpy(ePal, ti_pal, 128); lastV = vtimer; if (!tGarde) mPlay(mus_title); tGarde = FALSE;
+    eTone(8, anim ? E_WHITE : E_BLACK); endFrame(); memset(ePix, 0, sizeof ePix); castFont(); VDP_loadTileData(ti_tiles, T_PIC, N_TITRE, DMA); VDP_loadTileData(cur_tiles, T_CUR, 8, DMA); tMap(ti_map, T_PIC, 0, 28); memcpy(ePal, ti_pal, 128); lastV = vtimer; if (!tGarde) mPlay(mus_title); tGarde = FALSE;
+    if (!anim) { if (!tNoir) tNoir = 1; joyOld = joy; return; }
     for (u16 k = 0; k < 8 && !vite; k++) { eTone2(7 - k, 8); for (u16 i = 0; i < 2; i++) { endFrame(); if (tKey()) vite = TRUE; } }
     for (u16 k = 0; k < 8 && !vite; k++) { eTone2(0, 7 - k); for (u16 i = 0; i < 8; i++) { endFrame(); if (tKey()) vite = TRUE; } }
     eTone(0, 0); endFrame(); joyOld = joy;
@@ -108,8 +114,9 @@ static bool title(void) {                       // vrai : une partie commence (s
     static const u8 row[10] = {L_START, 0xFF, L_EXTRA, 0xFF, L_HISCORE, 0xFF, L_MUSICROOM, 0xFF, L_OPTION, 0xFF}; static u16 cur; u16 old = 0xFF, idle = 0;
     while (TRUE) {
         if (old != cur) { for (u16 i = 0; i < 5; i++) if (old == 0xFF || i == cur || i == old) label(i * 2, row[i * 2], i == cur ? 1 : i == 1 && !exAny() ? 2 : 0); desc(tx(cur ? D_EXTRA + cur - 1 : D_G0 + optRank)); old = cur; lastV = vtimer; }
+        if (tNoir) { menu(row, 5, cur, 2867); if (tNoir == 2) eFade(FALSE, E_BLACK, 1); else { eOff = FALSE; eTone(0, 0); } tNoir = 0; }
         dbg[7] = 0xA100; u16 pr = menu(row, 5, cur, 2867);
-        if (joy) idle = 0; else if (++idle > 660) { idle = 0; screenInit(); dbg[7] = 0; playDemo(); tStart(TRUE); old = 0xFF; continue; }      // demo au bout de 11 s
+        if (joy) idle = 0; else if (++idle > 660) { idle = 0; dbg[7] = 0xA110; eFade(TRUE, E_BLACK, 1); screenInit(); dbg[7] = 0; playDemo(); tStart(TRUE); old = 0xFF; continue; }      // demo au bout de 11 s
         if (menuSkip && (pr & BUTTON_START)) return TRUE;
         static const u16 code[8] = {BUTTON_UP, BUTTON_UP, BUTTON_DOWN, BUTTON_DOWN, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_LEFT, BUTTON_RIGHT}; static u16 rang;
         u16 d4 = pr & BUTTON_DIR; bool fait = FALSE; if (d4) { rang = d4 == code[rang] ? rang + 1 : d4 != BUTTON_UP ? 0 : rang == 2 ? 2 : 1; if (rang == 8) { rang = 0; triche ^= 1; fait = TRUE; } } else if (pr) rang = 0;
@@ -120,7 +127,8 @@ static bool title(void) {                       // vrai : une partie commence (s
         switch (cur) {
         case 0: startStage = optStage; return TRUE;
         case 1: startStage = EXTRA; return TRUE;
-        case 2: startStage = 0; eFade(TRUE, E_BLACK, 1); regist(FALSE, FALSE, FALSE); tStart(TRUE); break;
+        case 2: startStage = 0; eFade(TRUE, E_BLACK, 1); regist(FALSE, FALSE, FALSE); tNoir = 2; tStart(FALSE); break;      // fondu depuis le noir, sans l'animation
+       
         case 3: musicRoom(); tGarde = TRUE; tStart(FALSE); cur = 0; break;      // sans l'animation, curseur sur le premier choix, comme dans l'original
         case 4: options(); joyOld = joy; break;
         }
