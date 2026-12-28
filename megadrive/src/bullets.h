@@ -7,7 +7,7 @@ typedef struct { u16 x, y; s16 vx, vy; u16 tab; } Bullet;      // vx bit0 = deja
 typedef struct {
     Bullet* arr;      // 0
     u16 count;        // 4
-    u16 px, py;       // 6, 8   joueur : centre + 4 px - 20 px (coin de la boite d'alerte)
+    u16 px, py;       // 6, 8   joueur : centre + 4 px - 32 px (coin de la boite de priorite)
     u16 hit, graze;   // 10, 12
     u16* map;         // 14     (map - 1 mot)
     VDPSprite* sat;   // 18     prochain sprite libre
@@ -22,6 +22,11 @@ typedef struct {
     const u16* dtab[11];                     // 40 cases du plan A par famille (0 : pas chargee)
     struct { u16 on, last; } duse[11];       // 84 famille demandee dans cette image
     u16 inv;          // 128    joueur invincible : ni frolement ni contact
+    u16 need;         // 130    boulettes qui en chevauchent une autre dans le plan A : autant de sprites voulus
+    u16 reserve;      // 132    sprites que les kunais isoles leur laissent
+    u16 prio;         // 134    boulettes a moins de 32 pixels du joueur
+    u16 satPrio;      // 136    limite de sprites pour elles
+    u16 flip;         // 138    sans sprite libre, laquelle de deux boulettes superposees reste entiere : change a chaque image
 } BulletCtx;
 extern BulletCtx ctx;
 void bullets_run(void);

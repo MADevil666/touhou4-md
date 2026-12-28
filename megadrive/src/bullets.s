@@ -1,7 +1,9 @@
 // Moteur de boulettes v2 : deplacement + collision + graze + rendu tilemap, en une seule passe.
 // En 10.6, ((y&7)<<6 | (x&7)<<3) et l'offset de cellule sortent de simples AND/decalages.
 // bullet_tab : entrees de 8 mots { routine*40, HG, HD, BG, BD, attribut sprite, 0, 0 } ; la routine depend des cellules couvertes
-// Deux copies de la boucle : 1 tant qu'il reste des sprites pour les chevauchements ; 2 ensuite, sans plus rien tester (une boulette ecrase l'autre de toute facon).
+// Trois copies de la boucle : 1 tant qu'il reste des sprites pour les chevauchements ; ensuite 2 (la derniere boulette recouvre l'autre) ou 3 (la premiere reste entiere), une image sur deux chacune (C_FLIP) : aucune ne reste cachee.
+// Une boulette a moins de 32 pixels du joueur part d'office en sprite, jusqu'a C_SATP, plus loin que la limite des autres (.Lprio).
+// Les cases des boulettes ont toutes le bit de priorite ; celles des lasers de Yuuka et du volet des bombes ne l'ont pas : une boulette les recouvre toujours.
 // Registres : a0 boulette, a1 carte, a2 table, a3 cellule, a4 entree, a5 xy_tab, a6 sprite libre, d6 px, d7 compteur (mot haut : nb de sprites, lu apres un swap)
 // xy_tab : 1024 entrees, le milieu a l'etiquette ; pour chaque pixel v de -512 a 511 (pas de 64 octets, donc position 10.6 & 0xFFC0) : { decalage dans la cellule *16, colonne*2 }, { idem en y *128, ligne*64 },
 //   puis pour une image centree 2 pixels plus loin, au pas de 4 : { demi-cellule*8, colonne*2 }, { demi-cellule*16, ligne*64 }, puis v+120 et v+116 (coordonnees de sprite).
@@ -9,7 +11,9 @@
     .text
     .align 2
     .equ LIM,    232*64
-    .equ NEAR,   40*64
+    .equ NEAR,   64*64              // boite de priorite : 32 pixels de chaque cote du joueur
+    .equ ALERT,  40*64
+    .equ ALOFF,  (NEAR-ALERT)/2
     .equ GRZW,   1344               // zone de frolement de l'original : 16 pixels PC-98 a gauche, 20 a droite, 22 en haut et en bas
     .equ GRZH,   1642
     .equ GRZX,   683
@@ -32,6 +36,11 @@
     .equ C_DTAB, 40
     .equ C_DUSE, 84
     .equ C_INV,  128
+    .equ C_NEED, 130
+    .equ C_RES,  132
+    .equ C_PRIO, 134
+    .equ C_SATP, 136
+    .equ C_FLIP, 138
 
     .globl bullets_run
 bullets_run:                        // utilise la variable globale ctx
@@ -53,7 +62,7 @@ bullets_run:                        // utilise la variable globale ctx
     move.l  #0xFFC0,%d5             // mot haut : familles de kunais posees dans le plan A (bits 24 a 27 de ktab), rendu a la fin
     lea     bullet_tab,%a2
     move.w  C_SATM(%a4),%d0
-    sub.w   #14,%d0                 // reserve pour les boulettes rondes qui se chevauchent
+    sub.w   C_RES(%a4),%d0          // reserve pour les boulettes qui se chevauchent (voir runBullets)
     sub.w   C_RESD(%a4),%d0
     bpl.s   1f
     moveq   #0,%d0
@@ -173,17 +182,23 @@ bullets_run:                        // utilise la variable globale ctx
     bra     .Ldone
 9:  bra     .Lconflict
 
-// vrai conflit : la boulette part en sprite materiel s'il en reste, sinon elle ecrase, et la suite passe par la boucle 2
+// vrai conflit : la boulette part en sprite materiel s'il en reste, sinon la suite passe par la boucle 2 ou 3
 .Lconflict:
     swap    %d7
     cmp.w   ctx+C_SATM,%d7
     bcs.s   1f
-    swap    %d7
-    pea     .Lh2(%pc)               // une fois par passe au plus : entre dans la boucle 2 par l'ecriture
+    swap    %d7                     // une fois par passe au plus : entre dans l'autre boucle par l'ecriture
     ext.l   %d1
+    tst.w   ctx+C_FLIP
+    beq.s   2f
+    pea     .Lh2(%pc)
     add.l   %d1,(%sp)
     rts
-1:  addq.w  #1,%d7
+2:  pea     .Lh3(%pc)
+    add.l   %d1,(%sp)
+    rts
+1:  addq.w  #1,ctx+C_NEED
+    addq.w  #1,%d7
     movem.w -10(%a0),%d0-%d1
     and.w   %d5,%d1
     move.w  16(%a5,%d1.w),(%a6)+    // y
@@ -337,225 +352,65 @@ bullets_run:                        // utilise la variable globale ctx
     bcc     .Lfar1
     cmp.w   #LIM,%d1
     bcc     .Lfar1
+    sub.w   #ALOFF,%d2
+    cmp.w   #ALERT,%d2
+    bcc     .Lprio1
+    sub.w   #ALOFF,%d3
+    cmp.w   #ALERT,%d3
+    bcc     .Lprio1
     move.w  %d4,ctx+C_NEAR          // alerte (valeur non nulle)
     tst.w   ctx+C_INV
-    bne     .Lfar1
+    bne     .Lprio1
     sub.w   #GRZX,%d2
     cmp.w   #GRZW,%d2
-    bcc     .Lfar1
+    bcc     .Lprio1
     sub.w   #GRZY,%d3
     cmp.w   #GRZH,%d3
-    bcc     .Lfar1
+    bcc     .Lprio1
     bset    #0,-3(%a0)
     beq.s   1f                      // d'abord frolee ; elle ne peut toucher qu'ensuite
     sub.w   #HITX,%d2
     cmp.w   #HIT,%d2
-    bcc     .Lfar1
+    bcc     .Lprio1
     sub.w   #HITY,%d3
     cmp.w   #HIT,%d3
-    bcc     .Lfar1
+    bcc     .Lprio1
     addq.w  #1,ctx+C_HIT
-    bra     .Lfar1
+    bra     .Lprio1
 1:
     addq.w  #1,ctx+C_GRZ
-    bra     .Lfar1
-
-.Lk2: bra     .Lkill2                 // relais : un saut court non pris coute 4 cycles de moins
-.Lp2: bra     .Lnear2
-.Lo2: bra     .Ldir2
-.Lloop2:
-    movem.w (%a0)+,%d0-%d3
-    add.w   %d2,%d0
-    add.w   %d3,%d1
-    movem.w %d0-%d1,-8(%a0)
-    move.w  %d0,%d2
-    sub.w   %d6,%d2
-    cmp.w   %d4,%d2
-    bcs.s   .Lp2
-.Lfar2:
-    move.w  (%a0)+,%d3
-    bmi.s   .Lo2                    // boulette orientee
-    and.w   %d5,%d0
-    move.l  (%a5,%d0.w),%d0
-    and.w   %d5,%d1
-    add.l   4(%a5,%d1.w),%d0        // decalage dans la cellule : adresse de la cellule
-    bmi.s   .Lk2                    // sortie du terrain
-    lea     (%a1,%d0.w),%a3
-    swap    %d0
-    add.w   %d3,%d0
-    lea     (%a2,%d0.w),%a4
-    move.w  (%a4)+,%d1
-    jmp     .Lh2(%pc,%d1.w)
-    .balign 4
-.Lh2:
-    .org .Lh2+0
-    move.w  (%a4),(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+40
-    move.l  (%a4),(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+80
-    move.w  2(%a4),2(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+120
-    move.w  (%a4),(%a3)
-    move.w  4(%a4),64(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+160
-    move.l  (%a4)+,(%a3)
-    move.l  (%a4),64(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+200
-    move.w  2(%a4),2(%a3)
-    move.w  6(%a4),66(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+240
-    move.w  4(%a4),64(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+280
-    move.l  4(%a4),64(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-    .org .Lh2+320
-    move.w  6(%a4),66(%a3)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-
-// boulette orientee (kunai, trait, dard, croix, etoile, laser) : dir_tab donne le sprite ; quand il n'en reste plus, la meme image est posee
-// dans le plan A au pas de 4 pixels (laser : 8). Les lasers se servent d'abord : les autres leur laissent C_RESD sprites.
-.Ldir2:                             // d0 = x, d1 = y, d3 = type
-    cmp.w   #LIM,%d0
-    bcc     .Lkill2
-    cmp.w   #LIM,%d1
-    bcc     .Lkill2
-    cmp.w   #0x8480,%d3
-    bcc     .Mdeb2                  // croix, etoile
+.Lprio1:                            // proche du joueur : sprite d'office, avec quelques places que les autres ne prennent pas
+    move.w  (%a0),%d3
+    bpl.s   1f
     cmp.w   #0x8200,%d3
-    bcc.s   .Lautre2
-    bra     .Mdeb2
-.Lautre2:
-    cmp.w   #0x8400,%d3
-    bcs.s   2f
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-2:  addq.w  #1,ctx+C_LASN            // troncon intercalaire de laser (0x8400) : seulement dangereux
-.Llplan2:
+    bcs.s   1f
+    cmp.w   #0x8480,%d3
+    bcs     .Lfar1                  // laser
+1:  addq.w  #1,ctx+C_PRIO
+    swap    %d7
+    cmp.w   ctx+C_SATP,%d7
+    bcc.s   3f
+    addq.w  #1,%d7
+    addq.l  #2,%a0
+    and.w   %d5,%d1
+    move.w  16(%a5,%d1.w),(%a6)+
+    move.w  %d7,(%a6)+
+    swap    %d7
+    tst.w   %d3
+    bmi.s   2f
+    move.w  10(%a2,%d3.w),(%a6)+    // ronde : l'attribut est le meme pour tous les decalages
     and.w   %d5,%d0
-    move.l  (%a5,%d0.w),%d0
-    and.w   %d5,%d1
-    add.l   4(%a5,%d1.w),%d0
-    lea     (%a1,%d0.w),%a3
-    and.w   #0x1FC,%d3
-    add.w   %d3,%d3
-    lea     las_map,%a4
-    adda.w  %d3,%a4
-    bra     .Lquatre2
-
-.Lquatre2:                          // jamais par-dessus une autre boulette
-    move.l  (%a3),%d0
-    or.l    64(%a3),%d0
-    bne.s   .Lpris2
-    move.l  (%a4)+,(%a3)
-    move.l  (%a4),64(%a3)
-    dbra    %d7,.Lloop2
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop1
     bra     .Ldone
-.Lpris2:
-    move.w  (%a4)+,%d0
-    beq.s   1f
-    tst.w   (%a3)
-    bne.s   1f
-    move.w  %d0,(%a3)
-1:
-    move.w  (%a4)+,%d0
-    beq.s   1f
-    tst.w   2(%a3)
-    bne.s   1f
-    move.w  %d0,2(%a3)
-1:
-    move.w  (%a4)+,%d0
-    beq.s   1f
-    tst.w   64(%a3)
-    bne.s   1f
-    move.w  %d0,64(%a3)
-1:
-    move.w  (%a4)+,%d0
-    beq.s   1f
-    tst.w   66(%a3)
-    bne.s   1f
-    move.w  %d0,66(%a3)
-1:
-    dbra    %d7,.Lloop2
+2:  lea     dir_tab+32768,%a4
+    move.w  (%a4,%d3.w),(%a6)+
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop1
     bra     .Ldone
-.Lbloc2:                            // une image ou deux, le temps du chargement : tuile entiere au pas de 8 pixels
-    cmp.w   #LIM,%d0
-    bcc     .Lkill2
-    cmp.w   #LIM,%d1
-    bcc     .Lkill2
-    lea     dir_tab+32768,%a4
-    adda.w  %d3,%a4
-    add.w   #256,%d1
-    lsr.w   #3,%d1
-    and.w   %d5,%d1
-    add.w   #256,%d0
-    lsr.w   #8,%d0
-    and.w   #0xFE,%d0
-    add.w   %d1,%d0
-    move.w  (%a4),(%a1,%d0.w)
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-
-// suppression : la derniere boulette prend la place
-.Lkill2:                           // a0 : deja apres la boulette
-    lea     -10(%a0),%a0
-    move.l  ctx+C_END,%a3
-    lea     -10(%a3),%a3
-    move.l  %a3,ctx+C_END
-    move.l  %a0,%a4
-    move.l  (%a3)+,(%a4)+
-    move.l  (%a3)+,(%a4)+
-    move.w  (%a3),(%a4)
-    subq.w  #1,ctx+C_COUNT
-    dbra    %d7,.Lloop2
-    bra     .Ldone
-
-.Lnear2:
-    move.w  %d1,%d3
-    sub.w   ctx+C_PY,%d3
-    cmp.w   %d4,%d3
-    bcc     .Lfar2
-    cmp.w   #LIM,%d0                // le voisinage du joueur deborde du terrain
-    bcc     .Lfar2
-    cmp.w   #LIM,%d1
-    bcc     .Lfar2
-    move.w  %d4,ctx+C_NEAR          // alerte (valeur non nulle)
-    tst.w   ctx+C_INV
-    bne     .Lfar2
-    sub.w   #GRZX,%d2
-    cmp.w   #GRZW,%d2
-    bcc     .Lfar2
-    sub.w   #GRZY,%d3
-    cmp.w   #GRZH,%d3
-    bcc     .Lfar2
-    bset    #0,-3(%a0)
-    beq.s   1f                      // d'abord frolee ; elle ne peut toucher qu'ensuite
-    sub.w   #HITX,%d2
-    cmp.w   #HIT,%d2
-    bcc     .Lfar2
-    sub.w   #HITY,%d3
-    cmp.w   #HIT,%d3
-    bcc     .Lfar2
-    addq.w  #1,ctx+C_HIT
-    bra     .Lfar2
-1:
-    addq.w  #1,ctx+C_GRZ
-    bra     .Lfar2
+3:  swap    %d7
+    bra     .Lfar1
 
 // Plus de sprite pour les kunais, croix et etoiles (le compte ne fait que monter) : boucle a part, droit vers le plan A. a2 = ktab+32768 ; tout le reste repart dans la boucle ordinaire
 // ktab, par type : bit 31 = tuiles chargees, bits 24 a 27 = famille, puis l'adresse des quatre cases (l'octet haut est ignore par le 68000)
@@ -584,6 +439,7 @@ bullets_run:                        // utilise la variable globale ctx
     cmp.w   #0x8480,%d3
     bcc.s   .Mautre1
     bra.s   .Mpose1
+.Mb1: bra     .Mbloc1                // relais
 .Mloop1:
     movem.w (%a0)+,%d0-%d3
     add.w   %d2,%d0
@@ -599,7 +455,7 @@ bullets_run:                        // utilise la variable globale ctx
     bge.s   .Mautre1                // compare signe
 .Mpose1:
     move.l  (%a2,%d3.w),%d2
-    bpl.s   .Mbloc1
+    bpl.s   .Mb1
     move.l  %d2,%a4
     clr.w   %d2
     or.l    %d2,%d5
@@ -619,51 +475,58 @@ bullets_run:                        // utilise la variable globale ctx
     move.l  (%a4),64(%a3)
     dbra    %d7,.Mloop1
     bra     .Ldone
-.Mpris1:
+.Mpris1:                            // vrai chevauchement : deux cases qui ont toutes deux la priorite
+    move.l  (%a3),%d0
+    and.l   (%a4),%d0
+    move.l  64(%a3),%d1
+    and.l   4(%a4),%d1
+    or.l    %d1,%d0
+    and.l   #0x80008000,%d0
+    bne.s   .Mconf1
     .irp o,0,2,64,66
     move.w  (%a4)+,%d0
     beq.s   1f
     tst.w   \o(%a3)
-    bne.s   1f
+    bmi.s   1f
     move.w  %d0,\o(%a3)
 1:
     .endr
     dbra    %d7,.Mloop1
     bra     .Ldone
+.Mconf1:                            // un sprite de la reserve, comme les rondes
+    swap    %d7
+    cmp.w   ctx+C_SATM,%d7
+    bcc.s   2f
+    addq.w  #1,ctx+C_NEED
+    addq.w  #1,%d7
+    movem.w -10(%a0),%d0-%d1
+    and.w   %d5,%d1
+    move.w  16(%a5,%d1.w),(%a6)+
+    move.w  %d7,(%a6)+
+    swap    %d7
+    move.w  -2(%a0),%d3
+    lea     dir_tab+32768,%a4
+    move.w  (%a4,%d3.w),(%a6)+
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Mloop1
+    bra     .Ldone
+2:  swap    %d7
+    tst.w   ctx+C_FLIP
+    bne     .Mpris2
+    bra     .Mpris3
 .Mbloc1:
     clr.w   %d2
     or.l    %d2,%d5
     lea     bullet_tab,%a2
     bra     .Lbloc1
 
-// Plus de sprite pour les kunais, croix et etoiles (le compte ne fait que monter) : boucle a part, droit vers le plan A. a2 = ktab+32768 ; tout le reste repart dans la boucle ordinaire
-// ktab, par type : bit 31 = tuiles chargees, bits 24 a 27 = famille, puis l'adresse des quatre cases (l'octet haut est ignore par le 68000)
-.Mn2:move.w  %d1,%d3
-    sub.w   ctx+C_PY,%d3
-    cmp.w   %d4,%d3
-    bcc.s   .Mfar2
-    lea     bullet_tab,%a2
-    bra     .Lnear2
-.Mk2:lea     bullet_tab,%a2
-    bra     .Lkill2
-.Mautre2:
-    cmp.w   #0x8480,%d3             // croix, etoile ; sinon ronde ou laser
-    bcs.s   1f
-    lea     fix_map,%a4             // toujours chargees, une seule direction : pas besoin de ktab (la memoire vive manque)
-    btst    #8,%d3
-    beq.s   .Mpix2
-    lea     32(%a4),%a4
-    bra.s   .Mpix2
-1:
-    lea     bullet_tab,%a2
-    subq.l  #2,%a0
-    bra     .Lfar2
-.Mdeb2:
-    lea     ktab+32768,%a2
-    cmp.w   #0x8480,%d3
-    bcc.s   .Mautre2
-    bra.s   .Mpose2
-.Mloop2:
+// Plus de sprite pour les chevauchements : \ecrase = 1, la boulette recouvre ce qui est la ; 0, elle ne prend que les cases sans boulette
+    .macro BOUCLE s, ecrase
+.Lk\s: bra     .Lkill\s                 // relais : un saut court non pris coute 4 cycles de moins
+.Lp\s: bra     .Lnear\s
+.Lo\s: bra     .Ldir\s
+.Lloop\s:
     movem.w (%a0)+,%d0-%d3
     add.w   %d2,%d0
     add.w   %d3,%d1
@@ -671,49 +534,404 @@ bullets_run:                        // utilise la variable globale ctx
     move.w  %d0,%d2
     sub.w   %d6,%d2
     cmp.w   %d4,%d2
-    bcs.s   .Mn2
-.Mfar2:
+    bcs.s   .Lp\s
+.Lfar\s:
+    move.w  (%a0)+,%d3
+    bmi.s   .Lo\s                    // boulette orientee
+    and.w   %d5,%d0
+    move.l  (%a5,%d0.w),%d0
+    and.w   %d5,%d1
+    add.l   4(%a5,%d1.w),%d0        // decalage dans la cellule : adresse de la cellule
+    bmi.s   .Lk\s                    // sortie du terrain
+    lea     (%a1,%d0.w),%a3
+    swap    %d0
+    add.w   %d3,%d0
+    lea     (%a2,%d0.w),%a4
+    move.w  (%a4)+,%d1
+    jmp     .Lh\s(%pc,%d1.w)
+    .balign 4
+.Lh\s:
+    .if \ecrase
+    .org .Lh\s+0
+    move.w  (%a4),(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+40
+    move.l  (%a4),(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+80
+    move.w  2(%a4),2(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+120
+    move.w  (%a4),(%a3)
+    move.w  4(%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+160
+    move.l  (%a4)+,(%a3)
+    move.l  (%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+200
+    move.w  2(%a4),2(%a3)
+    move.w  6(%a4),66(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+240
+    move.w  4(%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+280
+    move.l  4(%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .org .Lh\s+320
+    move.w  6(%a4),66(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .else
+    .org .Lh\s+0
+    tst.w   (%a3)
+    bne.s   9f
+    move.w  (%a4),(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+40
+    tst.l   (%a3)
+    bne.s   9f
+    move.l  (%a4),(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+80
+    tst.w   2(%a3)
+    bne.s   9f
+    move.w  2(%a4),2(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+120
+    tst.w   (%a3)
+    bne.s   9f
+    tst.w   64(%a3)
+    bne.s   9f
+    move.w  (%a4),(%a3)
+    move.w  4(%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+160
+    move.l  (%a3),%d0
+    or.l    64(%a3),%d0
+    bne.s   9f
+    move.l  (%a4)+,(%a3)
+    move.l  (%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+200
+    tst.w   2(%a3)
+    bne.s   9f
+    tst.w   66(%a3)
+    bne.s   9f
+    move.w  2(%a4),2(%a3)
+    move.w  6(%a4),66(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+240
+    tst.w   64(%a3)
+    bne.s   9f
+    move.w  4(%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+280
+    tst.l   64(%a3)
+    bne.s   9f
+    move.l  4(%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+    .org .Lh\s+320
+    tst.w   66(%a3)
+    bne.s   9f
+    move.w  6(%a4),66(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+9:  bra     .Lpleine\s
+.Lpleine\s:                          // seulement les cases sans boulette
+    .irp o,0,2,64,66
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    tst.w   \o(%a3)
+    bmi.s   1f
+    move.w  %d0,\o(%a3)
+1:
+    .endr
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+    .endif
+
+// boulette orientee (kunai, trait, dard, croix, etoile, laser) : dir_tab donne le sprite ; quand il n'en reste plus, la meme image est posee
+// dans le plan A au pas de 4 pixels (laser : 8). Les lasers se servent d'abord : les autres leur laissent C_RESD sprites.
+.Ldir\s:                             // d0 = x, d1 = y, d3 = type
+    cmp.w   #LIM,%d0
+    bcc     .Lkill\s
+    cmp.w   #LIM,%d1
+    bcc     .Lkill\s
+    cmp.w   #0x8480,%d3
+    bcc     .Mdeb\s                  // croix, etoile
+    cmp.w   #0x8200,%d3
+    bcc.s   .Lautre\s
+    bra     .Mdeb\s
+.Lautre\s:
+    cmp.w   #0x8400,%d3
+    bcs.s   2f
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+2:  addq.w  #1,ctx+C_LASN            // troncon intercalaire de laser (0x8400) : seulement dangereux
+.Llplan\s:
+    and.w   %d5,%d0
+    move.l  (%a5,%d0.w),%d0
+    and.w   %d5,%d1
+    add.l   4(%a5,%d1.w),%d0
+    lea     (%a1,%d0.w),%a3
+    and.w   #0x1FC,%d3
+    add.w   %d3,%d3
+    lea     las_map,%a4
+    adda.w  %d3,%a4
+    bra     .Lquatre\s
+
+.Lquatre\s:                          // jamais par-dessus une autre boulette
+    move.l  (%a3),%d0
+    or.l    64(%a3),%d0
+    bne.s   .Lpris\s
+    move.l  (%a4)+,(%a3)
+    move.l  (%a4),64(%a3)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+.Lpris\s:
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    tst.w   (%a3)
+    bne.s   1f
+    move.w  %d0,(%a3)
+1:
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    tst.w   2(%a3)
+    bne.s   1f
+    move.w  %d0,2(%a3)
+1:
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    tst.w   64(%a3)
+    bne.s   1f
+    move.w  %d0,64(%a3)
+1:
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    tst.w   66(%a3)
+    bne.s   1f
+    move.w  %d0,66(%a3)
+1:
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+.Lbloc\s:                            // une image ou deux, le temps du chargement : tuile entiere au pas de 8 pixels
+    cmp.w   #LIM,%d0
+    bcc     .Lkill\s
+    cmp.w   #LIM,%d1
+    bcc     .Lkill\s
+    lea     dir_tab+32768,%a4
+    adda.w  %d3,%a4
+    add.w   #256,%d1
+    lsr.w   #3,%d1
+    and.w   %d5,%d1
+    add.w   #256,%d0
+    lsr.w   #8,%d0
+    and.w   #0xFE,%d0
+    add.w   %d1,%d0
+    move.w  (%a4),(%a1,%d0.w)
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+
+// suppression : la derniere boulette prend la place
+.Lkill\s:                           // a0 : deja apres la boulette
+    lea     -10(%a0),%a0
+    move.l  ctx+C_END,%a3
+    lea     -10(%a3),%a3
+    move.l  %a3,ctx+C_END
+    move.l  %a0,%a4
+    move.l  (%a3)+,(%a4)+
+    move.l  (%a3)+,(%a4)+
+    move.w  (%a3),(%a4)
+    subq.w  #1,ctx+C_COUNT
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+
+.Lnear\s:
+    move.w  %d1,%d3
+    sub.w   ctx+C_PY,%d3
+    cmp.w   %d4,%d3
+    bcc     .Lfar\s
+    cmp.w   #LIM,%d0                // le voisinage du joueur deborde du terrain
+    bcc     .Lfar\s
+    cmp.w   #LIM,%d1
+    bcc     .Lfar\s
+    sub.w   #ALOFF,%d2
+    cmp.w   #ALERT,%d2
+    bcc     .Lprio\s
+    sub.w   #ALOFF,%d3
+    cmp.w   #ALERT,%d3
+    bcc     .Lprio\s
+    move.w  %d4,ctx+C_NEAR          // alerte (valeur non nulle)
+    tst.w   ctx+C_INV
+    bne     .Lprio\s
+    sub.w   #GRZX,%d2
+    cmp.w   #GRZW,%d2
+    bcc     .Lprio\s
+    sub.w   #GRZY,%d3
+    cmp.w   #GRZH,%d3
+    bcc     .Lprio\s
+    bset    #0,-3(%a0)
+    beq.s   1f                      // d'abord frolee ; elle ne peut toucher qu'ensuite
+    sub.w   #HITX,%d2
+    cmp.w   #HIT,%d2
+    bcc     .Lprio\s
+    sub.w   #HITY,%d3
+    cmp.w   #HIT,%d3
+    bcc     .Lprio\s
+    addq.w  #1,ctx+C_HIT
+    bra     .Lprio\s
+1:
+    addq.w  #1,ctx+C_GRZ
+.Lprio\s:                            // proche du joueur : sprite d'office, avec quelques places que les autres ne prennent pas
+    move.w  (%a0),%d3
+    bpl.s   1f
+    cmp.w   #0x8200,%d3
+    bcs.s   1f
+    cmp.w   #0x8480,%d3
+    bcs     .Lfar\s                  // laser
+1:  addq.w  #1,ctx+C_PRIO
+    swap    %d7
+    cmp.w   ctx+C_SATP,%d7
+    bcc.s   3f
+    addq.w  #1,%d7
+    addq.l  #2,%a0
+    and.w   %d5,%d1
+    move.w  16(%a5,%d1.w),(%a6)+
+    move.w  %d7,(%a6)+
+    swap    %d7
+    tst.w   %d3
+    bmi.s   2f
+    move.w  10(%a2,%d3.w),(%a6)+    // ronde : l'attribut est le meme pour tous les decalages
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+2:  lea     dir_tab+32768,%a4
+    move.w  (%a4,%d3.w),(%a6)+
+    and.w   %d5,%d0
+    move.w  16(%a5,%d0.w),(%a6)+
+    dbra    %d7,.Lloop\s
+    bra     .Ldone
+3:  swap    %d7
+    bra     .Lfar\s
+
+// Plus de sprite pour les kunais, croix et etoiles (le compte ne fait que monter) : boucle a part, droit vers le plan A. a2 = ktab+32768 ; tout le reste repart dans la boucle ordinaire
+// ktab, par type : bit 31 = tuiles chargees, bits 24 a 27 = famille, puis l'adresse des quatre cases (l'octet haut est ignore par le 68000)
+.Mn\s:move.w  %d1,%d3
+    sub.w   ctx+C_PY,%d3
+    cmp.w   %d4,%d3
+    bcc.s   .Mfar\s
+    lea     bullet_tab,%a2
+    bra     .Lnear\s
+.Mk\s:lea     bullet_tab,%a2
+    bra     .Lkill\s
+.Mautre\s:
+    cmp.w   #0x8480,%d3             // croix, etoile ; sinon ronde ou laser
+    bcs.s   1f
+    lea     fix_map,%a4             // toujours chargees, une seule direction : pas besoin de ktab (la memoire vive manque)
+    btst    #8,%d3
+    beq.s   .Mpix\s
+    lea     32(%a4),%a4
+    bra.s   .Mpix\s
+1:
+    lea     bullet_tab,%a2
+    subq.l  #2,%a0
+    bra     .Lfar\s
+.Mdeb\s:
+    lea     ktab+32768,%a2
+    cmp.w   #0x8480,%d3
+    bcc.s   .Mautre\s
+    bra.s   .Mpose\s
+.Mloop\s:
+    movem.w (%a0)+,%d0-%d3
+    add.w   %d2,%d0
+    add.w   %d3,%d1
+    movem.w %d0-%d1,-8(%a0)
+    move.w  %d0,%d2
+    sub.w   %d6,%d2
+    cmp.w   %d4,%d2
+    bcs.s   .Mn\s
+.Mfar\s:
     move.w  (%a0)+,%d3
     cmp.w   #0x8200,%d3
-    bge.s   .Mautre2                // compare signe
-.Mpose2:
+    bge.s   .Mautre\s                // compare signe
+.Mpose\s:
     move.l  (%a2,%d3.w),%d2
-    bpl.s   .Mbloc2
+    bpl.s   .Mbloc\s
     move.l  %d2,%a4
     clr.w   %d2
     or.l    %d2,%d5
-.Mpix2:
+.Mpix\s:
     and.w   %d5,%d0
     move.l  8(%a5,%d0.w),%d0
     and.w   %d5,%d1
     add.l   12(%a5,%d1.w),%d0
-    bmi.s   .Mk2
+    bmi.s   .Mk\s
     lea     (%a1,%d0.w),%a3
     swap    %d0
     adda.w  %d0,%a4
     move.l  (%a3),%d0
     or.l    64(%a3),%d0
-    bne.s   .Mpris2
+    bne.s   .Mpris\s
     move.l  (%a4)+,(%a3)
     move.l  (%a4),64(%a3)
-    dbra    %d7,.Mloop2
+    dbra    %d7,.Mloop\s
     bra     .Ldone
-.Mpris2:
+.Mpris\s:
+    .if \ecrase
+    .irp o,0,2,64,66
+    move.w  (%a4)+,%d0
+    beq.s   1f
+    move.w  %d0,\o(%a3)
+1:
+    .endr
+    .else
     .irp o,0,2,64,66
     move.w  (%a4)+,%d0
     beq.s   1f
     tst.w   \o(%a3)
-    bne.s   1f
+    bmi.s   1f
     move.w  %d0,\o(%a3)
 1:
     .endr
-    dbra    %d7,.Mloop2
+    .endif
+    dbra    %d7,.Mloop\s
     bra     .Ldone
-.Mbloc2:
+.Mbloc\s:
     clr.w   %d2
     or.l    %d2,%d5
     lea     bullet_tab,%a2
-    bra     .Lbloc2
+    bra     .Lbloc\s
+    .endm
+    BOUCLE  2, 1
+    BOUCLE  3, 0
 
 // u32 young_fast(Bullet* b, Young* q, u32 n) : une boulette sur deux en descendant, tant que rien de special n'arrive.
 // Rend 0, ou le nombre restant, celle qui arrete comprise. Fin de ralentissement ordinaire (turn = 0) et sortie d'ecran sont faites ici : la derniere prend la place

@@ -9,7 +9,7 @@ The whole game is here: six stages, the Extra stage, Reimu and Marisa with two s
 endings, the 22-tune music room, the title screen demos and **five languages** (English, French, Spanish, Brazilian Portuguese, Japanese).
 
 The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest)
-and on [itch.io](https://madevil666.itch.io/touhou-4). Version 1.2.1 has been
+and on [itch.io](https://madevil666.itch.io/touhou-4). Version 1.2.2 has been
 tested in the BizHawk emulator, at 60 Hz, and tried on a real Wondermega. 50 Hz has not been tested.
 
 **[Illustrated guide](https://claude.ai/artifact/PoT7LByNV59UkPAMQwYE6i)**: the game, how to play, languages, charts, how the port works, and what had to be adapted
@@ -21,6 +21,12 @@ file, graphics or music from the original game. To build it, you need the origin
 See also the port of the fifth game: [touhou5-md](https://github.com/MADevil666/touhou5-md), whose engine this one is based on.
 
 ## Version history
+
+### v1.2.2 (28 December 2026)
+
+- Hidden bullets: when too many bullets overlapped, some stayed invisible but could still hit you. Bullets close to your character now have display priority: almost none are hidden around it any more
+- Farther away, when the console runs out of sprites, overlapping bullets are shown one frame out of two, so they may flicker a little
+- Same patterns, no bullets removed. In exchange, a little more slowdown: 1.7% of frames dropped on Normal and 2.5% on Lunatic (1.3% and 2.0% in v1.2.1)
 
 ### v1.2.1 (27 December 2026)
 
@@ -100,7 +106,7 @@ Le jeu est complet : six niveaux, le niveau Extra, Reimu et Marisa avec deux typ
 fins, la salle de musique et ses 22 morceaux, les démos de l'écran-titre et **cinq langues** (anglais, français, espagnol, portugais du Brésil, japonais).
 
 La ROM est dans les [*Releases*](https://github.com/MADevil666/touhou4-md/releases/latest) du dépôt
-et sur [itch.io](https://madevil666.itch.io/touhou-4). La version 1.2.1 a été testée
+et sur [itch.io](https://madevil666.itch.io/touhou-4). La version 1.2.2 a été testée
 dans l'émulateur BizHawk, en 60 Hz, et essayée sur une vraie Wondermega. Le 50 Hz n'a pas été essayé.
 
 **[Guide illustré](https://claude.ai/artifact/XJpaA5SMYH1c4nsBCeQXUW)** : le jeu, comment jouer, les langues, des graphiques, le fonctionnement du portage et ce qu'il a fallu adapter
@@ -112,6 +118,12 @@ fichier, graphisme ni musique du jeu d'origine. Pour compiler, il faut le jeu d'
 Voir aussi le portage du cinquième jeu : [touhou5-md](https://github.com/MADevil666/touhou5-md), dont le moteur a servi de base à celui-ci.
 
 ## Historique des versions
+
+### v1.2.2 (28 décembre 2026)
+
+- Boulettes cachées : quand trop de boulettes se superposaient, certaines restaient invisibles mais pouvaient toucher. Celles qui sont proches du personnage sont maintenant affichées en priorité : presque plus aucune n'est cachée autour de lui
+- Plus loin, quand la console n'a plus de sprites, les boulettes superposées s'affichent une image sur deux : elles peuvent clignoter un peu
+- Mêmes motifs, aucune boulette retirée. En échange, un peu plus de ralentissements : 1,7 % d'images perdues en Normal et 2,5 % en Lunatic (1,3 % et 2,0 % en v1.2.1)
 
 ### v1.2.1 (27 décembre 2026)
 

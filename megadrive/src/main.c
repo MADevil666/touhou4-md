@@ -966,8 +966,10 @@ static void slotUpdate(void) {                  // une famille chargee par image
 #include "bomb.h"
 static void runBullets(void) {
     slotUpdate(); ctx.resDir = min(ctx.lasN, 32); ctx.lasN = 0;
-    youngUpdate(); ctx.px = FX(px + 4 - 20); ctx.py = FX(py + 4 - 20); ctx.near = ctx.hit = ctx.graze = 0; ctx.inv = inv;
-    ctx.sat = spBuf + 1; ctx.satIndex = 1; ctx.satMax = 78 - min(others, 60);      // sprite 0 = hitbox, devant tout
+    youngUpdate(); ctx.px = FX(px + 4 - 32); ctx.py = FX(py + 4 - 32); ctx.near = ctx.hit = ctx.graze = 0; ctx.inv = inv;
+    static u16 want; const u16 k = ctx.satIndex >= ctx.satMax ? ctx.satMax : ctx.need + 2; want = k > want ? k : want ? want - 1 : 0;      // sprites gardes pour les chevauchements, selon l'image precedente : monte d'un coup, redescend d'un par image, sinon les kunais trembleraient entre sprite et plan
+    ctx.need = 0; ctx.reserve = max(want, 14); ctx.flip = frame & 1;
+    ctx.sat = spBuf + 1; ctx.satIndex = 1; ctx.satPrio = 78 - min(others, 60); ctx.satMax = ctx.satPrio - min(ctx.prio + 2, 14); ctx.prio = 0;      // sprite 0 = hitbox, devant tout ; pres du joueur, sprites d'abord : places que les autres boulettes ne prennent pas
     u16 n = ctx.count; ctx.arr = young; ctx.count = ny; bullets_run();
     ctx.arr = bullets; ctx.count = n; bullets_run();
 }
